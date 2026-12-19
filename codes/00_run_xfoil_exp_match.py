@@ -101,7 +101,7 @@ if __name__ == "__main__":
             generate_cp(re_val, tag, 9.0, aoa)
 
     # Tuned values corresponding to corrected wind tunnel values (Re and alpha_eff)
-    for re_val, tag, aeff in [(6.77e5, "6.77e5", 7.46), (6.77e5, "6.77e5", 16.51), (2.16e5, "2.16e5", 6.90)]:
+    for re_val, tag, aeff in [(6.77e5, "6.77e5", 7.66), (6.77e5, "6.77e5", 16.78), (2.16e5, "2.16e5", 6.90)]:
         tmp = f"tmp_aeff_{tag}_{aeff:.2f}.cp"
         tmp_path = os.path.join(OUT_DIR, tmp)
         if os.path.exists(tmp_path):

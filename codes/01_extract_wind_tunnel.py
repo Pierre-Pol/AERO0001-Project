@@ -68,6 +68,7 @@ DELTA = np.sum(n_odd[1:] * (A_ratio[1:] ** 2))
 
 theta0 = np.arccos(-Z_TAPS / SPAN)  # Since b_eff / 2 = SPAN = 1.08 m
 K_LOCAL_LLT = np.sum(n_odd * A_ratio * (np.sin(n_odd * theta0) / np.sin(theta0)))
+K_CL_LOCAL = np.sum(A_ratio * np.sin(n_odd * theta0))
 
 print(f"LLT parameters: AR_eff = {AR_EFF:.1f}, delta = {DELTA:.4f}, theta0 = {np.rad2deg(theta0):.1f} deg, K_local = {K_LOCAL_LLT:.4f}")
 
@@ -117,7 +118,8 @@ for filepath in sorted(glob.glob(os.path.join(DATA_DIR, "group_9_test_*.dat"))):
     Cm_c4 = np.sum(-(xm - 0.25 * CHORD) * dFy + ym * dFx) / (CHORD ** 2)
 
     # 3D LLT downwash reduction (exact Fourier series at z0 = 0.545 m)
-    alpha_i_rad = ( Cl / (np.pi * AR_EFF) ) * K_LOCAL_LLT
+    #alpha_i_rad = ( Cl / (np.pi * AR_EFF) ) * K_LOCAL_LLT
+    alpha_i_rad = ( Cl / (4 * AR_EFF * K_CL_LOCAL) ) * K_LOCAL_LLT
     alpha_i_deg = np.rad2deg(alpha_i_rad)
     alpha_eff_deg = aoa_deg - alpha_i_deg
     cdi_llt = (Cl**2 / (np.pi * AR_EFF)) * (1.0 + DELTA)
