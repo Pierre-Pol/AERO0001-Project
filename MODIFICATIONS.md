@@ -280,6 +280,31 @@ Vérifier que la ligne comporte bien au moins 7 colonnes avant de lire les résu
 
 **Fichiers concernés :** `codes/00_run_xfoil_exp_match.py` et scripts de comparaison/graphes.
 
+### Cohérence de la géométrie NACA 0018 pour le calcul du volume
+
+**Statut :** à modifier sous l'hypothèse d'un bord de fuite fermé.
+
+**Fichiers concernés :** `codes/01_extract_wind_tunnel.py` (volume du profil pour le solid blockage), `codes/panel.py` (géométrie Hess–Smith).
+
+| Modèle | Coefficient du terme (x/c)^2 |
+|---|---:|
+| Formulation NACA classique | −0,3516 |
+| Formulation de l'énoncé de la séance pratique 5 | −0,3537 |
+| Méthode de panneaux actuelle | −0,3537 |
+| Calcul actuel du volume | −0,3516 |
+
+Le coefficient −0,3537 vient directement de l'énoncé de la séance pratique 5 (`5_261103_164040(1).pdf`). Il ferme exactement le bord de fuite, contrairement à la formulation NACA classique.
+
+**Modification retenue :** conserver −0,3537 dans Hess–Smith et remplacer −0,3516 par −0,3537 dans le calcul du volume, sous l'hypothèse que l'aile expérimentale est modélisée avec un bord de fuite fermé. Si la géométrie réelle du bord de fuite est connue, vérifier cette hypothèse.
+
+| Grandeur | −0,3516 | −0,3537 |
+|---|---:|---:|
+| Épaisseur au bord de fuite | 1,701 mm | 0 mm |
+| Volume de l'aile | 0,026969 m³ | 0,026693 m³ |
+| Correction de solid blockage | 0,1469 % | 0,1454 % |
+
+La variation du volume est d'environ 1 %, mais son effet sur la vitesse corrigée et le Reynolds est négligeable (environ 0,0015 % en relatif). Cette modification vise donc avant tout la cohérence géométrique des calculs, et non la correction d'une erreur physique importante.
+
 ### Validation des corrections expérimentales et transmission automatique à XFOIL
 
 **Statut :** à vérifier puis à implémenter.
@@ -330,6 +355,7 @@ Prévoir une étude de convergence du nombre de panneaux **propre à XFOIL**, no
 ## 7. Liste de suivi
 
 - [ ] Intégrer toutes les mesures expérimentales des 12 groupes.
+- [ ] Uniformiser le coefficient de géométrie NACA pour le volume (−0,3537 selon la séance pratique 5, sous hypothèse de bord de fuite fermé).
 - [ ] Appliquer les corrections et calculer les coefficients individuellement.
 - [ ] Ajouter le calcul des moyennes, écarts-types et effectifs dans un module statistique séparé.
 - [ ] Définir les critères absolus d'affichage des barres d'erreur près de zéro, puis adapter les graphiques.
