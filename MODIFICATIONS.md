@@ -280,6 +280,41 @@ Vérifier que la ligne comporte bien au moins 7 colonnes avant de lire les résu
 
 **Fichiers concernés :** `codes/00_run_xfoil_exp_match.py` et scripts de comparaison/graphes.
 
+### Validation des corrections expérimentales et transmission automatique à XFOIL
+
+**Statut :** à vérifier puis à implémenter.
+
+**Fichiers concernés :** `codes/01_extract_wind_tunnel.py` (corrections expérimentales), `codes/00_run_xfoil_exp_match.py` (simulations XFOIL) et scripts de comparaison.
+
+Il faut distinguer deux corrections, qui n'agissent pas sur le même paramètre.
+
+| Correction | Paramètre affecté | Situation actuelle |
+|---|---|---|
+| Solid blockage | Vitesse et Reynolds corrigés | Les valeurs nominales 216k et 677k sont cohérentes avec les mesures corrigées. |
+| Effets 3D (downwash) | Incidence effective et projection des forces | La démarche doit encore être validée avant de fixer les incidences utilisées dans XFOIL. |
+
+**Remarque de Romain :** le problème concerne la correction tridimensionnelle, et non le calcul des Reynolds corrigés. Vérifier notamment le calcul de l'incidence induite avec la théorie de la ligne portante, la distinction entre portance locale et globale, et la projection des forces selon la direction de l'écoulement effectif. Certaines corrections ont déjà été partiellement introduites ; la formulation définitive reste à valider.
+
+La relation à utiliser pour comparer les résultats 2D est :
+
+```text
+alpha_eff = alpha_geom - alpha_i
+```
+
+Lors du laboratoire, l'assistant a donné l'exemple d'une incidence géométrique de 20° correspondant à une incidence corrigée de 14,8°. C'est un repère utile pour la vérification, mais pas une valeur à imposer à tous les essais.
+
+Actuellement, les valeurs 216k et 677k ainsi que plusieurs incidences effectives (7,66°, 16,78° et 6,90°) sont fixées manuellement dans le script XFOIL. Réintégrer les données des 12 groupes et modifier la correction 3D peut faire évoluer les incidences et les Reynolds de référence.
+
+**Ordre des modifications à respecter :**
+
+1. Vérifier la formulation des corrections expérimentales, en particulier la correction 3D relevée par Romain.
+2. Appliquer les corrections individuellement aux essais et calculer les statistiques par régime et incidence nominale.
+3. Enregistrer les Reynolds corrigés de référence et les incidences effectives dans les fichiers de résultats expérimentaux, en conservant également les incidences géométriques.
+4. Faire lire automatiquement ces valeurs par le script XFOIL, au lieu de les saisir manuellement.
+5. Générer les distributions de pression XFOIL aux incidences effectives expérimentales pertinentes et vérifier que les comparaisons utilisent les mêmes conditions.
+
+La correction 3D doit être validée avant de régénérer les simulations de comparaison. Il ne faut pas sélectionner automatiquement une correction simplement parce qu'elle reproduit mieux les courbes XFOIL.
+
 ### Incidences expérimentales
 
 - Les polaires XFOIL couvrent 0° à 25° par pas de 0,25°.
@@ -303,6 +338,8 @@ Prévoir une étude de convergence du nombre de panneaux **propre à XFOIL**, no
 - [ ] Ajouter la gestion automatique des tentatives de convergence et des messages du solveur.
 - [ ] Tester les nouvelles tentatives sur les points manquants.
 - [ ] Corriger l'extraction de Top_Xtr et Bot_Xtr.
+- [ ] Valider la correction 3D (incidence induite, portance locale/globale et projection des forces).
+- [ ] Transmettre automatiquement les Reynolds corrigés de référence et les incidences effectives du traitement expérimental au script XFOIL.
 - [ ] Générer automatiquement les Cp XFOIL correspondant aux incidences effectives expérimentales.
 - [ ] Vérifier la convergence en nombre de panneaux dans XFOIL.
 - [ ] Régénérer les résultats concernés et contrôler les graphiques après implémentation.
