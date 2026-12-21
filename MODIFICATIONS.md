@@ -1,0 +1,310 @@
+# AERO0001 — Suivi des modifications
+
+**Dernière mise à jour : 21 décembre 2026**
+
+## Objectif du document
+
+Ce document rassemble les modifications discutées et comprises jusqu'à présent. Il sera complété progressivement, à mesure que les différentes parties du projet seront étudiées.
+
+Il ne s'agit pas d'une liste de toutes les erreurs potentielles du projet : seuls les points déjà discutés sont repris ici.
+
+**État actuel :** les modifications ci-dessous sont à réaliser ou à vérifier. Aucun script Python ni résultat existant n'est modifié par la création de ce document.
+
+## 1. Exploitation de l'ensemble des données expérimentales
+
+**Statut :** décision retenue, à implémenter.
+
+**Fichiers concernés :** `codes/01_extract_wind_tunnel.py`, données expérimentales et scripts qui exploitent les résultats.
+
+### Situation actuelle
+
+Le code exploite principalement les mesures de notre groupe (groupe 9) :
+
+- 6 essais de pression : 0°, 10° et 20° pour les deux régimes de Reynolds.
+- 1 profil de vitesse dans le sillage : 0° et haut Reynolds.
+
+Le fichier commun `students_data.zip` contient les mesures des 12 groupes, soit 87 essais de pression et 12 profils de vitesse dans le sillage.
+
+### Modification à effectuer
+
+- Utiliser l'intégralité des données expérimentales disponibles.
+- Traiter tous les groupes de manière identique, sans donner un statut particulier à notre groupe.
+- Calculer les paramètres et appliquer les corrections appropriées **pour chaque essai individuellement**, avant de calculer les moyennes.
+- Conserver les données brutes et les résultats individuels.
+- Regrouper ensuite les mesures par incidence géométrique nominale et par régime de Reynolds comparable.
+- Ne pas inventer de mesures aux angles manquants.
+
+### Nombre de mesures de pression disponibles
+
+| Incidence géométrique | Faible Reynolds | Haut Reynolds |
+|---:|---:|---:|
+| −10° | 1 | — |
+| −5° | 1 | — |
+| 0° | 11 | 11 |
+| 5° | 5 | 3 |
+| 10° | 11 | 11 |
+| 15° | 6 | 1 |
+| 18° | 1 | 1 |
+| 20° | 11 | 11 |
+| 22° | 1 | 1 |
+| **Total** | **48** | **39** |
+
+### Intérêt pour le projet
+
+| Résultat | Apport des données supplémentaires |
+|---|---|
+| Distribution de pression, Cp(x/c) | Comparaison à davantage d'incidences. |
+| Coefficient de portance, Cl | Meilleure caractérisation de la pente de portance et de la région du décrochage. |
+| Coefficient de moment, Cm | Courbes plus complètes. |
+| Coefficient de traînée de pression, CDp | Courbes plus complètes et meilleure étude de la région du décrochage. |
+| Sillage et traînée totale, CD | 12 profils au lieu d'un seul, mais toujours uniquement à 0°. |
+| Influence du Reynolds | Comparaisons expérimentales plus complètes aux deux régimes. |
+
+Les données supplémentaires ne fournissent pas de mesure directe du point de transition ni une courbe expérimentale complète de la traînée totale ou de la finesse totale en fonction de l'incidence.
+
+## 2. Traitement statistique et représentation graphique
+
+**Statut :** décision retenue, à implémenter.
+
+**Fichiers concernés :** nouveau script `mean_and_std.py` (emplacement dans `codes/` proposé), fichiers de résultats et scripts de graphiques.
+
+### Organisation retenue
+
+1. Données brutes des 12 groupes.
+2. Traitement physique individuel : correction de solid blockage, calcul du Reynolds, Cp, coefficients, incidence effective et autres corrections pertinentes.
+3. Calcul des statistiques par `mean_and_std.py`.
+4. Enregistrement dans un fichier CSV des résultats statistiques.
+5. Génération des graphiques.
+
+Le script statistique doit calculer et conserver :
+
+- la moyenne ;
+- l'écart-type expérimental entre les essais répétés (écart-type d'échantillon, ddof = 1) ;
+- le nombre de mesures.
+
+Pour les distributions de pression, les statistiques peuvent être calculées point par point aux prises de pression correspondantes.
+
+### Affichage des barres d'erreur
+
+Les valeurs centrales représentent les moyennes et les barres représentent la moyenne ± un écart-type, et non un intervalle de confiance.
+
+Critère retenu pour la représentation :
+
+| Situation | Affichage |
+|---|---|
+| Écart-type relatif inférieur à 1 % | Moyenne seule. |
+| Écart-type relatif supérieur ou égal à 1 % | Moyenne avec barres d'erreur, sauf dispersion absolue négligeable selon le critère à définir. |
+| Une seule mesure | Valeur mesurée sans barre d'erreur : écart-type non défini. |
+
+L'écart-type relatif est calculé par 100 × s / abs(moyenne).
+
+**Attention :** près de zéro (par exemple Cl à incidence nulle ou certains Cm), l'écart-type relatif peut être artificiellement très élevé. Un critère de dispersion absolue, adapté à chaque grandeur, reste à définir avant d'appliquer le seuil aux graphiques. Il ne faut pas diviser par zéro.
+
+Les écarts-types doivent être conservés dans les résultats, même lorsqu'ils ne sont pas représentés. La décision d'affichage appartient aux scripts de graphiques et non au script de calcul statistique. Le critère d'affichage sera précisé dans la présentation ou dans les slides de réserve.
+
+Une faible dispersion entre essais témoigne de leur répétabilité ; elle ne garantit pas l'absence d'erreurs systématiques.
+
+## 3. Paramètres des simulations XFOIL
+
+**Statut :** décisions retenues, harmonisation à réaliser.
+
+**Fichiers concernés :** `XFOIL/automatedBatchXFoil.py` et `codes/00_run_xfoil_exp_match.py`.
+
+### Situation actuelle
+
+| Paramètre | Étude paramétrique générale | Simulations adaptées à l'expérience |
+|---|---|---|
+| Reynolds | 150k, 300k, 450k, 600k | 216k, 677k |
+| Ncrit | 5, 7, 9, 11, 13 | 5, 7, 9 pour les polaires |
+| Intervalle d'incidence | 0° à 25° | 0° à 25° |
+| Pas d'incidence | 0,25° | 0,5° |
+| Nombre maximal d'itérations (polaires) | 250 | 250 |
+
+### Paramètres retenus
+
+| Paramètre | Décision |
+|---|---|
+| Reynolds | Conserver les 6 valeurs déjà présentes : 150k, 216k, 300k, 450k, 600k et 677k. |
+| Ncrit | Utiliser 5, 7, 9, 11, 13 pour les 6 Reynolds lors de l'étude des polaires. |
+| Incidence | Conserver l'intervalle de 0° à 25°. |
+| Pas nominal | Uniformiser à 0,25° pour toutes les polaires. |
+| Nombre maximal d'itérations | Conserver 250 pour la première tentative de chaque point. |
+| Simulation non visqueuse | Conserver une configuration. |
+
+Cela correspond à 30 configurations visqueuses, chacune avec 101 incidences demandées (3 030 points demandés, hors tentatives supplémentaires).
+
+Il est inutile d'étendre systématiquement les polaires XFOIL aux incidences négatives, compte tenu de la symétrie du NACA 0018. Pour des comparaisons aux incidences négatives, exploiter la symétrie théorique ou calculer ponctuellement les incidences nécessaires.
+
+### Correspondance avec les Reynolds de la soufflerie
+
+Les Reynolds utilisés pour comparer XFOIL et les mesures sont les Reynolds corrigés du solid blockage.
+
+| Régime | Vitesse moyenne mesurée (12 groupes) | Reynolds moyen corrigé estimé | Valeur déjà utilisée dans XFOIL |
+|---|---:|---:|---:|
+| Faible | 7,081 m/s | 215 976 | 216 000 |
+| Haut | 22,200 m/s | 677 120 | 677 000 |
+
+Les nombres de Reynolds actuels sont donc bien choisis ; il ne s'agit pas d'une erreur à corriger. Les moyennes ci-dessus correspondent aux essais de pression et aux constantes d'air utilisées dans le code actuel ; le Reynolds de référence des mesures de sillage est légèrement différent (proche de 690k).
+
+### Justification de Ncrit
+
+Le cours explique les phénomènes de transition et l'influence des perturbations extérieures (chapitre 8, slides 38, 40, 41 et 42), mais ne demande pas de déterminer Ncrit. L'énoncé ne fournit pas non plus de valeur précise.
+
+La section TS2 de la soufflerie de l'ULiège est annoncée avec une intensité de turbulence inférieure à 1 %. Cette borne ne permet pas de déduire une valeur unique de Ncrit.
+
+La documentation XFOIL indique, à titre indicatif :
+
+| Conditions | Ncrit |
+|---|---:|
+| Soufflerie perturbée | 4–8 |
+| Soufflerie standard | 9 |
+| Soufflerie propre | 10–12 |
+| Motoplaneur | 11–13 |
+| Planeur | 12–14 |
+
+On conserve donc les valeurs 5, 7, 9, 11 et 13 pour mener une **étude de sensibilité**, et non pour rechercher obligatoirement une valeur calibrée de Ncrit. Les comparaisons avec l'expérience pourront indiquer quelles valeurs sont les plus représentatives, sans prétendre mesurer directement la turbulence ou déterminer un Ncrit unique.
+
+Sources : [documentation officielle XFOIL](https://web.mit.edu/drela/Public/web/xfoil/xfoil_doc.txt) et [description officielle de la soufflerie ULiège](https://www.aea.uliege.be/cms/c_5209521/en/windtunnellab-description).
+
+### Changements concrets dans `00_run_xfoil_exp_match.py`
+
+Pour les polaires, remplacer :
+
+```python
+for nc in [5.0, 7.0, 9.0]:
+```
+
+par :
+
+```python
+for nc in [5.0, 7.0, 9.0, 11.0, 13.0]:
+```
+
+Passer de la commande XFOIL :
+
+```text
+ASeq 0 25 0.5
+```
+
+à :
+
+```text
+ASeq 0 25 0.25
+```
+
+Conserver les deux scripts séparés : il n'est pas nécessaire de fusionner la simulation paramétrique générale et celle adaptée à l'expérience.
+
+## 4. Gestion des échecs de convergence XFOIL
+
+**Statut :** à implémenter et à tester.
+
+### Situation actuelle
+
+XFOIL effectue déjà des itérations de convergence pour chaque incidence du balayage. En revanche, les scripts Python ne prévoient pas de nouvelles tentatives ciblées lorsque des points sont absents des polaires.
+
+Exemples confirmés dans les fichiers de résultats actuels (Ncrit = 9, pas de 0,5°) :
+
+| Reynolds | Points attendus | Points disponibles | Incidences manquantes |
+|---:|---:|---:|---|
+| 216 000 | 51 | 46 | 20°, 20,5°, 21°, 22°, 23° |
+| 677 000 | 51 | 47 | 0,5°, 3,5°, 4°, 7,5° |
+
+Ces absences suggèrent des échecs numériques, mais il faut consulter les messages du solveur pour distinguer une non-convergence d'un dépassement du temps maximal d'exécution ou d'un autre problème.
+
+### Procédure retenue
+
+| Tentative | Pas d'approche | Maximum d'itérations |
+|---|---:|---:|
+| 1 — Calcul initial | 0,25° | 250 |
+| 2 — Nouvelle tentative | 0,25° | 500 |
+| 3 — Réduction du pas | 0,125° | 500 |
+| 4 — Dernière tentative | 0,0625° | 500 |
+
+Repartir si possible d'une solution voisine convergée et avancer progressivement vers l'incidence cible. Réinitialiser la couche limite si nécessaire. Les angles intermédiaires servent à atteindre le point cible : le pas nominal de la polar reste 0,25°.
+
+Si l'échec persiste, signaler le point comme non convergé et ne pas inventer de résultat. Conserver les messages d'exécution, les erreurs, les tentatives et les points manquants. Cette limite est un choix pragmatique, pas une exigence de XFOIL.
+
+### Justification
+
+- À faible incidence, un point manquant mérite d'être investigué en priorité.
+- À proximité ou après le décrochage, la séparation importante et l'instationnarité peuvent dépasser les hypothèses du modèle XFOIL.
+- Une convergence numérique est nécessaire mais ne garantit pas la fiabilité physique.
+- Une absence de convergence ne permet pas, à elle seule, de localiser le décrochage.
+
+Les nouvelles tentatives n'ont pas encore été testées avec l'exécutable XFOIL : leur efficacité reste à vérifier.
+
+## 5. Correction de la colonne Cp_min
+
+**Statut :** erreur confirmée, à corriger.
+
+**Fichier concerné :** `XFOIL/automatedBatchXFoil.py`, fonction `parse_polar_to_csv`.
+
+### Situation actuelle
+
+Les fichiers .polar XFOIL contiennent les colonnes :
+
+| Index Python | Colonne | Signification |
+|---:|---|---|
+| 0 | alpha | Incidence |
+| 1 | CL | Portance |
+| 2 | CD | Traînée totale |
+| 3 | CDp | Traînée de pression |
+| 4 | CM | Moment |
+| 5 | Top_Xtr | Position de transition sur l'extrados (x/c) |
+| 6 | Bot_Xtr | Position de transition sur l'intrados (x/c) |
+
+Le code actuel enregistre :
+
+```python
+'Cp_min': float(parts[5])
+```
+
+Par exemple, pour Re = 300 000, Ncrit = 9 et alpha = 0°, la valeur 0,6801 correspond à une transition à 68,01 % de la corde, pas à un coefficient de pression minimal.
+
+### Modification à effectuer
+
+Remplacer cette ligne par :
+
+```python
+'Top_Xtr': float(parts[5]),
+'Bot_Xtr': float(parts[6])
+```
+
+Vérifier que la ligne comporte bien au moins 7 colonnes avant de lire les résultats. Mettre à jour les éventuels scripts consommateurs de la colonne et régénérer les CSV concernés. Le véritable Cp minimal, s'il est nécessaire, doit provenir d'une distribution de Cp ou d'une sortie XFOIL configurée pour cette grandeur.
+
+**Implication :** erreur d'extraction des résultats, et non erreur dans les calculs XFOIL eux-mêmes.
+
+## 6. Comparaison XFOIL – soufflerie et validation numérique
+
+**Statut :** à réaliser.
+
+**Fichiers concernés :** `codes/00_run_xfoil_exp_match.py` et scripts de comparaison/graphes.
+
+### Incidences expérimentales
+
+- Les polaires XFOIL couvrent 0° à 25° par pas de 0,25°.
+- Les points expérimentaux restent aux incidences réellement disponibles, corrigées en incidences effectives pour la comparaison 2D.
+- Pour comparer les distributions de Cp, effectuer des simulations ponctuelles aux incidences effectives expérimentales exactes (par exemple 7,43° si c'est le résultat de la correction d'une incidence géométrique de 10°).
+- Récupérer automatiquement ces incidences dans les résultats du traitement expérimental ; éviter les angles corrigés codés en dur.
+- Ne pas interpoler les mesures pour créer de nouveaux points expérimentaux.
+
+### Vérification du nombre de panneaux
+
+Prévoir une étude de convergence du nombre de panneaux **propre à XFOIL**, notamment pour la traînée visqueuse et la transition. Le test de convergence réalisé pour la méthode de Hess–Smith est distinct et ne valide pas à lui seul la résolution du calcul visqueux de XFOIL.
+
+## 7. Liste de suivi
+
+- [ ] Intégrer toutes les mesures expérimentales des 12 groupes.
+- [ ] Appliquer les corrections et calculer les coefficients individuellement.
+- [ ] Ajouter le calcul des moyennes, écarts-types et effectifs dans un module statistique séparé.
+- [ ] Définir les critères absolus d'affichage des barres d'erreur près de zéro, puis adapter les graphiques.
+- [ ] Compléter les valeurs de Ncrit aux Reynolds expérimentaux pour les polaires.
+- [ ] Uniformiser le pas d'incidence nominal des polaires à 0,25°.
+- [ ] Ajouter la gestion automatique des tentatives de convergence et des messages du solveur.
+- [ ] Tester les nouvelles tentatives sur les points manquants.
+- [ ] Corriger l'extraction de Top_Xtr et Bot_Xtr.
+- [ ] Générer automatiquement les Cp XFOIL correspondant aux incidences effectives expérimentales.
+- [ ] Vérifier la convergence en nombre de panneaux dans XFOIL.
+- [ ] Régénérer les résultats concernés et contrôler les graphiques après implémentation.
+
+*Document évolutif. Les autres corrections seront ajoutées au fur et à mesure des points discutés et validés.*
