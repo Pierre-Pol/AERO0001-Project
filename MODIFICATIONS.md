@@ -348,9 +348,52 @@ La correction 3D doit être validée avant de régénérer les simulations de co
 - Récupérer automatiquement ces incidences dans les résultats du traitement expérimental ; éviter les angles corrigés codés en dur.
 - Ne pas interpoler les mesures pour créer de nouveaux points expérimentaux.
 
-### Vérification du nombre de panneaux
+### Validation numérique : état après réception des codes de Romain (AERO0001_Final_v4.zip)
 
-Prévoir une étude de convergence du nombre de panneaux **propre à XFOIL**, notamment pour la traînée visqueuse et la transition. Le test de convergence réalisé pour la méthode de Hess–Smith est distinct et ne valide pas à lui seul la résolution du calcul visqueux de XFOIL.
+L'archive de Romain est une version de travail distincte du code GitHub initial ; les éléments ci-dessous ont été vérifiés dans cette archive sans la fusionner dans le dépôt.
+
+| Vérification | État dans la version de Romain |
+|---|---|
+| Convergence Hess–Smith | Réalisée à 5°, avec 40, 80, 160, 320 et 640 panneaux. Le choix de 320 est justifié à partir des deux calculs de Cl (intégration de Cp et Kutta–Joukowski). |
+| Hess–Smith / XFOIL non visqueux | Comparaison de Cp à 7,42°, Hess–Smith (320 panneaux) et XFOIL (160 nœuds). |
+| Convergence XFOIL visqueux | À vérifier : les scripts de Romain lisent des CSV de simulations déjà calculées, sans effectuer de nouvelles simulations XFOIL. |
+| Convergence du nombre de modes LLT | Vérifiée indépendamment dans le cadre de nos discussions, à documenter et éventuellement à reproduire dans un script de réserve. |
+
+La version de Romain applique déjà sa proposition de correction 3D : calcul de l'incidence induite avec la LLT avant projection des forces mesurées suivant l'incidence effective. Elle utilise une pente de portance 2D déterminée séparément pour les deux Reynolds, conserve également les coefficients projetés selon l'incidence géométrique et signale les résultats à 20° comme extrapolation de la LLT. Conserver cette distinction et vérifier son intégration dans la version finale ; les limitations après le décrochage restent présentes.
+
+#### Convergence en nombre de modes impairs de Fourier dans la LLT
+
+Le chapitre 6 (slide 55) présente un système de N équations à N inconnues, sans imposer N = 30. Les modèles linéaires utilisés dans le projet et dans la proposition de Romain requièrent tous deux une troncature de la série de Fourier.
+
+Nous avons recalculé le tableau suivant en reprenant la formulation de `lifting_line.py` de la version de Romain, notamment les pentes de portance ajustées séparément aux deux Reynolds entre 0° et 5° (Ncrit = 9). Il s'agit de l'incidence induite **à la position des prises de pression**, pour une incidence géométrique de 10°.
+
+| Nombre de modes impairs | Alpha_i, Re = 216k (°) | Alpha_i, Re = 677k (°) |
+|---:|---:|---:|
+| 5 | 2,693772 | 2,589641 |
+| 10 | 2,686149 | 2,581766 |
+| 20 | 2,686598 | 2,582229 |
+| 30 | 2,686575 | 2,582205 |
+| 40 | 2,686571 | 2,582201 |
+| 60 | 2,686573 | 2,582203 |
+| 100 | 2,686573 | 2,582203 |
+
+La convergence numérique est déjà très bonne à 10 modes ; 30 modes sont donc largement suffisants pour cette correction locale dans le modèle LLT utilisé. L'incidence effective converge également, puisqu'elle est égale à l'incidence géométrique moins l'incidence induite.
+
+Cette vérification ne démontre pas la validité physique de la LLT linéaire en écoulement décollé. Conserver le tableau dans les slides de réserve plutôt que modifier le nombre de modes sans nécessité.
+
+#### Convergence en nombre de panneaux de XFOIL visqueux
+
+Les deux méthodes non visqueuses, Hess–Smith et XFOIL non visqueux, donnent des distributions de pression proches dans les cas comparés. Cela fournit une bonne validation pratique de la résolution non visqueuse de XFOIL, mais pas une étude de convergence propre à ce dernier.
+
+Pour XFOIL visqueux, le maillage influence aussi les grandeurs de couche limite (Cf, positions de transition et de séparation, bulles laminaires) et la traînée. La comparaison non visqueuse ne prouve donc pas leur convergence.
+
+Les scripts initiaux utilisent la commande `PANE` sans fixer explicitement le nombre de points dans `PPAR`. La valeur par défaut attendue est 160 points ; vérifier la valeur réellement utilisée lors de l'exécution.
+
+**Modification à effectuer :** tester par exemple 80, 100, 160, 240 et 320 points de discrétisation sur quelques configurations représentatives, en conservant les mêmes Reynolds, Ncrit, incidences et autres paramètres. Comparer Cl, Cd, Cm et les positions de transition ; examiner également Cf ou les bulles de séparation si pertinent.
+
+Si les résultats restent suffisamment proches entre 160, 240 et 320 points, conserver les 160 points par défaut. Dans le cas contraire, adapter le maillage et régénérer les simulations concernées. Il est essentiel de tester des nombres de points supérieurs à 160, et pas uniquement des nombres inférieurs.
+
+Cette étude est complémentaire à la gestion des échecs de convergence des itérations de XFOIL ; elle n'a pas encore été exécutée. Elle pourra être placée en réserve.
 
 ## 7. Liste de suivi
 
@@ -367,7 +410,9 @@ Prévoir une étude de convergence du nombre de panneaux **propre à XFOIL**, no
 - [ ] Valider la correction 3D (incidence induite, portance locale/globale et projection des forces).
 - [ ] Transmettre automatiquement les Reynolds corrigés de référence et les incidences effectives du traitement expérimental au script XFOIL.
 - [ ] Générer automatiquement les Cp XFOIL correspondant aux incidences effectives expérimentales.
-- [ ] Vérifier la convergence en nombre de panneaux dans XFOIL.
+- [x] Vérifier la convergence de Hess–Smith et comparer à XFOIL non visqueux (archive de Romain v4, à intégrer dans la version finale).
+- [x] Vérifier numériquement le nombre de modes de Fourier de la LLT (calcul indépendant documenté ci-dessus ; garder le tableau en réserve).
+- [ ] Vérifier la convergence en nombre de points dans XFOIL visqueux.
 - [ ] Régénérer les résultats concernés et contrôler les graphiques après implémentation.
 
 *Document évolutif. Les autres corrections seront ajoutées au fur et à mesure des points discutés et validés.*
