@@ -9,7 +9,7 @@ import pandas as pd
 from outils_communs import cache
 from outils_communs.parametres import CHORD, REGIMES, REYNOLDS_XFOIL, PANNEAUX_XFOIL, NCRIT
 from etape_01_approche_experimentale.c_coefficients_et_sillage import sillage, fichiers_mesures
-from etape_01_approche_experimentale.d_statistiques import resumer, barres
+from etape_01_approche_experimentale.d_statistiques import resumer
 from etape_02_approche_theorique_numerique.c_xfoil import grille, lire_brut, lire_cp_brut, read_polar, read_cp, read_bl, manquants
 from etape_02_approche_theorique_numerique.b_hess_smith import panel_geometry, solve_panel
 from etape_01_approche_experimentale.b_correction_3d import lift_slope, solve_llt
@@ -43,7 +43,10 @@ def verifier():
     t = pd.DataFrame({'angle': [0, 0, 5], 'Cl': [0.99, 1.01, 0.2]})
     stats = resumer(t, ['angle'], ['Cl'])
     assert stats.n.tolist() == [2, 1] and np.isnan(stats.Cl_std.iloc[1])
-    assert np.isfinite(barres(stats, 'Cl')[0]) and np.isnan(barres(stats, 'Cl')[1])
+    from outils_communs.style_graphiques import ecarts_visibles
+    np.testing.assert_allclose(ecarts_visibles([0.001, 0.01, 0.02, np.nan, 0], (2, 0)),
+                               [np.nan, 0.01, 0.02, np.nan, np.nan], equal_nan=True)
+    assert np.isfinite(ecarts_visibles(stats.Cl_std, (0, 2))[0])
 
 
 # 2. Contrôle du cache et lecture d'une polaire partielle
@@ -101,7 +104,7 @@ def integration(exe):
     assert coeff.n.tolist() == [11, 5, 11, 6, 1, 11, 11, 3, 11, 1, 1, 11]
     assert len(cp) == 12 * 39 and len(profil) == 21
     assert coeff.loc[coeff.n == 1, 'Cl_std'].isna().all()
-    assert cobra.n.item() == 12 and np.isnan(barres(cobra, 'Cd')[0])
+    assert cobra.n.item() == 12 and np.isfinite(cobra.Cd_std.item())
     np.testing.assert_allclose(cobra.Cd.item(), 0.0093260244, atol=1e-9)
     for r in REGIMES:
         table = read_polar(r)
