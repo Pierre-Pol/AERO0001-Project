@@ -37,4 +37,28 @@ Référence : `AERO0001_Final_v4.zip`. Ce document reprend uniquement les change
 
 La théorie du profil mince, la méthode de Hess-Smith (320 panneaux et convergence à 5 deg), la correction LLT linéaire, les méthodes de Thwaites et Michel et la méthode du déficit de quantité de mouvement du sillage existaient déjà dans la version de Romain. Elles ne constituent pas de nouvelles méthodes ajoutées au projet.
 
-Pour les détails des résultats et les limites des méthodes, voir [GUIDE.md](GUIDE.md) et [CONVERGENCE_XFOIL.md](CONVERGENCE_XFOIL.md).
+Pour les détails des résultats et les limites des méthodes, voir [README.md](README.md).
+
+## Résultats synthétiques des nouvelles études de convergence
+
+Écarts relatifs à 15 deg par rapport à 360 noeuds :
+
+| Reynolds | Noeuds | Cl | Cd | Cdp |
+| --- | ---: | ---: | ---: | ---: |
+| 216 000 | 160 | 2,547 % | 3,028 % | 2,004 % |
+| 216 000 | 320 | 0,308 % | 0,334 % | 0,295 % |
+| 677 000 | 160 | 1,151 % | 0,689 % | 7,119 % |
+| 677 000 | 320 | 0,147 % | 0,125 % | 0,662 % |
+
+| Plafond du solveur | Re = 216 000 | Re = 677 000 |
+| --- | ---: | ---: |
+| 250 itérations | 41/41 | 40/41 |
+| 500 itérations | 41/41 | 40/41 |
+| Série après relance ciblée avec VACC = 0 | 41/41 | 41/41 |
+
+À 30 modes, les erreurs relatives sur l'incidence induite sont de 0,000077 % et 0,000104 % par rapport à 60 modes. Les 320 noeuds constituent un compromis à 15 deg, pas une preuve d'indépendance du maillage sur toute la polaire. Les erreurs ne sont pas monotones à 340 noeuds. La convergence numérique ne garantit pas la fidélité physique après séparation. Les résultats proviennent de XFOIL 6.99 sous Linux; vérifier localement les éventuelles différences de compilation.
+
+## Réorganisation finale
+
+- Les scripts sont classés en quatre étapes scientifiques, les fonctions communes sont isolées, et `graphes.py` centralise les 29 images dans `graphes/`.
+- Le guide et les résumés de convergence ont été intégrés à la documentation conservée. Les fichiers non utilisés ont été retirés; les sources et l'exécutable XFOIL utiles restent disponibles. Les équations et paramètres scientifiques n'ont pas changé.

@@ -2,9 +2,10 @@ __pycache__/
 *.pyc
 .venv/
 resultats/
-graphiques/*.png
-graphiques/cache_*.json
+graphes/
+graphiques/
 calculs_xfoil/
-donnees/*.zip
-donnees/*.polar
-donnees/xfoil_*.csv
+donnees/
+etape_01_approche_experimentale/donnees/*.zip
+etape_01_approche_experimentale/donnees/*.polar
+etape_01_approche_experimentale/donnees/xfoil_*.csv
