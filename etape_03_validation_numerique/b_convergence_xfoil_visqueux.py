@@ -66,9 +66,9 @@ def graphes(maillage, iteration):
         t = maillage[maillage.Re == int(float(regime))]
         for c, marque, couleur, label in [('Cl', 'o', COULEURS[0], r'$C_l$'), ('Cd', 's', '#006f52', r'$C_d$'), ('Cdp', '^', COULEURS[1], r'$C_{d,p}$')]:
             ax.plot(t.N, t[c + '_erreur_pct'], marker=marque, color=couleur, label=label)
-        ax.axhline(SEUIL_MAILLAGE, ls='--', color='0.3', label='Seuil de 1 %')
-        ax.axvline(PANNEAUX_XFOIL, ls=':', color='0.35', label=f'{PANNEAUX_XFOIL} panneaux')
-        ax.set(title=f'Re = {int(float(regime)):,}'.replace(',', ' '), xlabel='Nombre de panneaux')
+        ax.axhline(SEUIL_MAILLAGE, ls='--', color='0.3', label='1% threshold')
+        ax.axvline(PANNEAUX_XFOIL, ls=':', color='0.35', label=f'{PANNEAUX_XFOIL} panels')
+        ax.set(title=f'Re = {int(float(regime)):,}'.replace(',', ' '), xlabel='Number of panels')
         ax.tick_params(labelsize = 15)
         # Graduations choisies pour limiter la densité sur l'axe du maillage.
         ax.set_xticks([100, 160, 240, 320, 360]) # Modifier la liste pour personnaliser
@@ -77,15 +77,15 @@ def graphes(maillage, iteration):
     # ne couper aucun des écarts du second sous-graphe.
     ecart_max = maillage[[c + '_erreur_pct' for c in GRANDEURS]].max().max()
     axes[0].set_ylim(-0.3, max(2, 1.08 * ecart_max))
-    axes[0].set_ylabel('Écart relatif (%)', fontsize = 15)
-    fig.suptitle(f'Convergence du maillage à {ALPHA_TEST:g} deg - référence : {REFERENCE} panneaux', fontsize = 15)
+    axes[0].set_ylabel('Relative difference (%)', fontsize = 15)
+    fig.suptitle(f'Mesh convergence at {ALPHA_TEST:g} deg - reference: {REFERENCE} panels', fontsize = 15)
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc = 'lower center', ncol = 5, fontsize = 15)
     plt.tight_layout(rect = (0, 0.10, 1, 0.93))
     plt.savefig(os.path.join(DOSSIER_FIGURES, NOMS[0]), dpi = 300, bbox_inches = 'tight')
     plt.close(fig)
 
-    ax = figure('Convergence du solveur XFOIL', 'Configuration du solveur', "Nombre d'incidences convergées", (9, 6))
+    ax = figure('XFOIL solver convergence', 'Solver configuration', "Number of converged angles", (9, 6))
     positions = np.arange(len(ETAPES))
     ax.set_axisbelow(True)
     for i, (r, couleur) in enumerate(zip(REGIMES, COULEURS)):
@@ -93,8 +93,8 @@ def graphes(maillage, iteration):
         label = f'Re = {int(float(r)):,}'.replace(',', ' ')
         barres = ax.bar(positions + (i - 0.5) * 0.36, t.converges, width=0.36, color=couleur, label=label, zorder=3)
         ax.bar_label(barres, padding=4, fontsize=15, zorder=4, bbox=dict(facecolor='white', edgecolor='none', pad=0.4))
-    ax.axhline(len(grille()), ls='--', color='0.3', label=f'{len(grille())} points attendus', zorder=2)
-    ax.set_xticks(positions, [str(ITER_XFOIL), str(ITER_RELANCE), f'{ITER_RELANCE} + VACC = 0\n(relances ciblées)'])
+    ax.axhline(len(grille()), ls='--', color='0.3', label=f'{len(grille())} expected points', zorder=2)
+    ax.set_xticks(positions, [str(ITER_XFOIL), str(ITER_RELANCE), f'{ITER_RELANCE} + VACC = 0\n(targeted retries)'])
     ax.set_ylim(0, len(grille()) + 6)
     sauver('12_xfoil_iterations')
 
