@@ -43,15 +43,15 @@ def calculer():
 
 # 3. Figure de convergence : erreur relative en échelle logarithmique
 def graphe(table):
-    ax = figure(f'Convergence LLT à {ALPHA_TEST:g} deg - référence : {REFERENCE} modes',
-                'Nombre de modes impairs', r'Erreur relative sur $\alpha_i$ (%)', (9, 6))
+    ax = figure(f'LLT convergence at {ALPHA_TEST:g} deg - reference: {REFERENCE} modes',
+                'Number of odd modes', r'Relative error in $\alpha_i$ (%)', (9, 6))
     for regime, couleur in zip(REGIMES, COULEURS):
         t = table[(table.Re == int(float(regime))) & (table.erreur_pct > 0)]
         label = f'Re = {int(float(regime)):,}'.replace(',', ' ')
         ax.semilogy(t.N_modes, t.erreur_pct, 'o-', color=couleur, label=label)
     # L'erreur à 60 modes est nulle par définition; log(0) n'est pas tracé.
-    ax.axhline(SEUIL_LLT, ls='--', color='0.3', label='Seuil de 0,001 %')
-    ax.axvline(MODES, ls=':', color='0.35', label=f'{MODES} modes retenus')
+    ax.axhline(SEUIL_LLT, ls='--', color='0.3', label='0.001% threshold')
+    ax.axvline(MODES, ls=':', color='0.35', label=f'{MODES} selected modes')
     ax.set_xticks([n for n in NOMBRES if n != REFERENCE])
     ax.grid(True, which='major', alpha=0.25)
     sauver(NOM_FIGURE[:-4])
