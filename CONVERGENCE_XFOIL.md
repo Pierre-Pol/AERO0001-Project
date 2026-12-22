@@ -13,19 +13,9 @@ Référence numérique : 360 noeuds. À 15 degrés, les écarts relatifs mesuré
 | 677 000 | 160 | 1,151 % | 0,689 % | 7,119 % |
 | 677 000 | 320 | 0,147 % | 0,125 % | 0,662 % |
 
-Sur les 33 incidences de 0 à 16 degrés à chaque Reynolds, on compare simultanément Cl, Cd, Cdp, Cm et les deux positions de transition. Les tolérances, choisies pour l'étude et non imposées par le cours, sont détaillées dans GUIDE.md.
+**320 est le premier maillage testé pour lequel les trois coefficients présentent simultanément un écart inférieur à 1 % aux deux Reynolds à 15 degrés.** Le Cdp à 340 noeuds au faible Reynolds dépasse à nouveau 1 %. La convergence n'est donc pas strictement monotone. Le résultat justifie un compromis de maillage à l'incidence de test, pas une preuve d'indépendance parfaite sur toute la polaire. La solution 360, comparée à elle-même, n'est pas une solution exacte.
 
-| Noeuds | Incidences conformes à Re = 216 000 | Incidences conformes à Re = 677 000 |
-| ---: | ---: | ---: |
-| 100 | 0/33 | 0/33 |
-| 160 | 0/33 | 0/33 |
-| 240 | 2/33 | 0/33 |
-| 320 | 30/33 | 33/33 |
-| 340 | 29/33 | 33/33 |
-| 350 | 30/33 | 33/33 |
-| 360 (référence) | 33/33 | 33/33 |
-
-Le seuil simultané est exigeant : une seule grandeur hors tolérance suffit à rendre l'incidence non conforme. En particulier, 0/33 ne signifie pas que les polaires n'ont pas convergé, ni que toutes leurs grandeurs sont fausses. **320 est retenu comme compromis, pas comme preuve d'indépendance parfaite du maillage.** À faible Reynolds, les écarts résiduels près de la séparation restent à considérer. 340 et 350 n'améliorent pas la proportion de points conformes sur la plage complète. La solution 360, comparée à elle-même, n'est pas une solution exacte.
+La figure `11_xfoil_convergence.png` présente les écarts de Cl, Cd et Cdp côte à côte aux deux Reynolds; les deux lignes de repère sont le seuil de 1 % et le maillage de 320 noeuds retenu.
 
 ## 2. Convergence du solveur
 
@@ -33,15 +23,13 @@ Le seuil simultané est exigeant : une seule grandeur hors tolérance suffit à 
 
 | Maximum ITER | Re = 216 000 | Re = 677 000 |
 | ---: | ---: | ---: |
-| 50 | 41/41 | 40/41 |
-| 100 | 41/41 | 40/41 |
 | 250 | 41/41 | 40/41 |
 | 500 | 41/41 | 40/41 |
-| Relances ciblées (500, VACC éventuellement nul) | 41/41 | 41/41 |
+| 500 + VACC = 0 (relances ciblées si nécessaire) | 41/41 | 41/41 |
 
 L'incidence 0 degré au Reynolds élevé ne converge pas lors du balayage initial, même en passant le plafond à 500. Elle est récupérée par la relance avec VACC = 0. Les deux polaires expérimentales sont donc complètes (82 lignes). **L'étude ne prouve pas qu'il faut 500 itérations pour chaque incidence**, ni que ce plafond seul résout la difficulté : on conserve 250 en production et 500 comme marge de récupération. Le pas reste toujours 0,5 degré.
 
-Les six Reynolds visqueux donnent 245 lignes sur 246 attendues. À Re = 150 000, 18,5 degrés reste absent, et 19 et 19,5 degrés présentent une incohérence de décomposition de la traînée (Cdp > Cd). Le diagnostic conserve ces alertes. Tous les autres Reynolds ont 41 lignes.
+La figure `12_xfoil_iterations.png` présente ces trois configurations, sous forme de barres annotées. La dernière configuration est la série acceptée après relances, et non un balayage complet à VACC nul. Les autres Reynolds ont été retirés du périmètre : toute l'étude visqueuse utilise exclusivement les deux Reynolds expérimentaux.
 
 ## 3. Validité physique
 

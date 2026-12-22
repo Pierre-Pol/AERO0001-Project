@@ -5,9 +5,9 @@ Une seule version autonome des méthodes est utilisée. Les anciennes sorties ca
 ## Démarche retenue
 
 - [x] Tous les calculs XFOIL non visqueux et visqueux sont pilotés par Python à partir de notre géométrie PS5 fermée, sans importer une archive de résultats.
-- [x] En visqueux, Ncrit = 9, tous les Reynolds au même pas de 0,5 deg; 41 incidences de 0 à 20 deg. Aucun raffinement local du pas.
-- [x] Étude indépendante du nombre de noeuds XFOIL : 100, 160, 240, 320, 340, 350, 360. Le choix de 320 est un compromis; les capacités du solveur et les écarts à grande incidence doivent être signalés.
-- [x] Convergence du solveur : plafond 250, relances ciblées à 500 avec initialisation voisine et réduction de VACC jusqu'à 0 si nécessaire. Les seules lignes enregistrées dans la polaire avec PACC sont acceptées. Ne pas confondre échec numérique et décrochage.
+- [x] En visqueux, Ncrit = 9, uniquement les deux Reynolds expérimentaux corrigés (216 000 et 677 000) au même pas de 0,5 deg; 41 incidences de 0 à 20 deg. Aucun raffinement local du pas.
+- [x] Étude indépendante du nombre de noeuds XFOIL : 100, 160, 240, 320, 340, 350, 360. À 15 deg, 320 est le premier maillage dont les écarts relatifs de Cl, Cd et Cdp par rapport à 360 sont tous sous 1 % aux deux Reynolds. Ce choix reste un compromis; l’étude à 15 deg ne garantit pas la convergence à toute incidence.
+- [x] Deux figures de convergence uniquement : (1) écarts relatifs à 15 deg pour les deux Reynolds, (2) nombre de points obtenus à 250, 500 puis après relances avec VACC = 0 si nécessaire. Convergence du solveur : plafond 250, relances ciblées à 500 avec initialisation voisine et réduction de VACC jusqu'à 0 si nécessaire. Les seules lignes enregistrées dans la polaire avec PACC sont acceptées. Ne pas confondre échec numérique et décrochage.
 - [x] Les 83 essais de pression (45/38, incidences 0, 5, 10, 15, 18, 20 deg) et les 12 sillages sont exploités. Les écarts-types sont calculés après traitement individuel et conservés; les barres sont masquées sous 1 %, sauf dispersion non nulle au zéro.
 - [x] Géométrie et blocage harmonisés avec le PS5 (-0,3537). LLT locale avec une pente de portance ajustée pour chaque Reynolds sur nos propres polaires, projection individuelle. Vérification des modes impairs; 30 modes retenus et extrapolation à grande incidence signalée.
 - [x] Hess-Smith : 320 panneaux, convergence à 5 deg et comparaison avec XFOIL non visqueux sur la même géométrie. Les deux études de maillage sont distinctes.

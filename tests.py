@@ -7,7 +7,7 @@ import tempfile
 import numpy as np
 import pandas as pd
 import cache
-from parametres import CHORD, REGIMES, PANNEAUX_XFOIL, NCRIT
+from parametres import CHORD, REGIMES, REYNOLDS_XFOIL, PANNEAUX_XFOIL, NCRIT
 from soufflerie import sillage
 from statistiques import resumer, barres
 from polaires import grille, lire_brut, read_polar, read_cp, read_bl, manquants
@@ -18,6 +18,10 @@ from lancer_xfoil import commandes, geometrie, executable, preparer
 
 # 1. Contrôles indépendants de XFOIL et du laboratoire
 def verifier():
+    from xfoil_convergence_viscous import ITERATIONS, NOMS, TABLES, GRANDEURS
+    assert REYNOLDS_XFOIL == (216000, 677000)
+    assert ITERATIONS == (250, 500) and len(NOMS) == len(TABLES) == 2
+    assert GRANDEURS == ['Cl', 'Cd', 'Cdp']
     assert len(grille()) == 41 and grille()[0] == 0 and grille()[-1] == 20
     assert sillage(np.linspace(-0.05, 0.05, 21), np.ones(21))[3] == 0
     assert abs(solve_panel(panel_geometry(), 0)['cl_cp']) < 1e-10
@@ -56,6 +60,7 @@ def verifier_cache():
 def integration(exe):
     from main import experimentales
     actifs = preparer(exe)
+    assert set(actifs) == {0, 216000, 677000}
     coeff, cp, cobra, profil = experimentales(actifs)
     assert coeff.n.tolist() == [11, 5, 11, 6, 1, 11, 11, 3, 11, 1, 1, 11]
     assert len(cp) == 12 * 39 and len(profil) == 21

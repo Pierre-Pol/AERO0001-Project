@@ -206,10 +206,10 @@ def performances():
         sauver('09_' + nom.lower())
 
     ax = figure(f'Influence du Reynolds | Ncrit = {NCRIT}', 'Incidence 2D (deg)', 'Cl', (9, 7))
-    for r in (150000, REGIMES[0], 300000, 450000, 600000, REGIMES[1]):
+    for r, couleur in zip(REGIMES, COULEURS):
         xf = courbe(r)
-        ax.plot(xf.Alpha, xf.Cl, label=f'Re = {r}')
-    sauver('10_reynolds', 3)
+        ax.plot(xf.Alpha, xf.Cl, color=couleur, label=f'Re = {r}')
+    sauver('10_reynolds')
 
 
 # 8. Inventaire des figures et affichage sans refaire les calculs
