@@ -10,7 +10,7 @@ Il ne s'agit pas d'une liste de toutes les erreurs potentielles du projet : seul
 
 **État actuel :** les modifications ci-dessous sont à réaliser ou à vérifier. Aucun script Python ni résultat existant n'est modifié par la création de ce document.
 
-## 1. Exploitation de l'ensemble des données expérimentales
+## 1. Exploitation des données expérimentales dans le cadre du projet (0° à 20°)
 
 **Statut :** décision retenue, à implémenter.
 
@@ -23,31 +23,29 @@ Le code exploite principalement les mesures de notre groupe (groupe 9) :
 - 6 essais de pression : 0°, 10° et 20° pour les deux régimes de Reynolds.
 - 1 profil de vitesse dans le sillage : 0° et haut Reynolds.
 
-Le fichier commun `students_data.zip` contient les mesures des 12 groupes, soit 87 essais de pression et 12 profils de vitesse dans le sillage.
+Le fichier commun `students_data.zip` contient les mesures des 12 groupes, soit 87 essais de pression et 12 profils de vitesse dans le sillage. **Décision finale :** retenir les 83 essais de pression compris entre 0° et 20° (inclus), ainsi que les 12 profils de sillage à 0°.
 
 ### Modification à effectuer
 
-- Utiliser l'intégralité des données expérimentales disponibles.
+- Utiliser toutes les mesures disponibles dans la plage d'incidence géométrique de 0° à 20° inclus : 83 essais de pression (45 à faible Reynolds et 38 à haut Reynolds) et 12 profils de sillage.
+- Exclure les deux essais à 22°, hors du cadre retenu pour le projet, et les deux essais à −5° et −10° : une vérification expérimentale supplémentaire de la symétrie du NACA 0018 n'est pas nécessaire pour nos objectifs. Conserver ces fichiers bruts, sans les intégrer aux statistiques ni aux graphes du projet.
 - Traiter tous les groupes de manière identique, sans donner un statut particulier à notre groupe.
 - Calculer les paramètres et appliquer les corrections appropriées **pour chaque essai individuellement**, avant de calculer les moyennes.
 - Conserver les données brutes et les résultats individuels.
 - Regrouper ensuite les mesures par incidence géométrique nominale et par régime de Reynolds comparable.
 - Ne pas inventer de mesures aux angles manquants.
 
-### Nombre de mesures de pression disponibles
+### Nombre de mesures de pression retenues
 
 | Incidence géométrique | Faible Reynolds | Haut Reynolds |
 |---:|---:|---:|
-| −10° | 1 | — |
-| −5° | 1 | — |
 | 0° | 11 | 11 |
 | 5° | 5 | 3 |
 | 10° | 11 | 11 |
 | 15° | 6 | 1 |
 | 18° | 1 | 1 |
 | 20° | 11 | 11 |
-| 22° | 1 | 1 |
-| **Total** | **48** | **39** |
+| **Total** | **45** | **38** |
 
 ### Intérêt pour le projet
 
@@ -70,7 +68,7 @@ Les données supplémentaires ne fournissent pas de mesure directe du point de t
 
 ### Organisation retenue
 
-1. Données brutes des 12 groupes.
+1. Données brutes des 12 groupes : sélectionner les essais de pression de 0° à 20° inclus et les 12 sillages à 0°.
 2. Traitement physique individuel : correction de solid blockage, calcul du Reynolds, Cp, coefficients, incidence effective et autres corrections pertinentes.
 3. Calcul des statistiques par `mean_and_std.py`.
 4. Enregistrement dans un fichier CSV des résultats statistiques.
@@ -133,18 +131,18 @@ Une faible dispersion entre essais témoigne de leur répétabilité ; elle ne g
 
 Une polaire de 0° à 25° au pas de 0,5° comporte 51 incidences demandées, hors tentatives supplémentaires. Les polaires générales déjà disponibles à 0,25° peuvent rester telles quelles.
 
-Il est inutile d'étendre systématiquement les polaires XFOIL aux incidences négatives, compte tenu de la symétrie du NACA 0018. Pour des comparaisons aux incidences négatives, exploiter la symétrie théorique ou calculer ponctuellement les incidences nécessaires.
+Il est inutile d'étendre les polaires XFOIL aux incidences négatives, compte tenu de la symétrie du NACA 0018 et du choix d'exclure les mesures aux incidences négatives. La plage numérique de 0° à 25° reste inchangée.
 
 ### Correspondance avec les Reynolds de la soufflerie
 
 Les Reynolds utilisés pour comparer XFOIL et les mesures sont les Reynolds corrigés du solid blockage.
 
-| Régime | Vitesse moyenne mesurée (12 groupes) | Reynolds moyen corrigé estimé | Valeur déjà utilisée dans XFOIL |
+| Régime | Vitesse moyenne mesurée (essais retenus, 12 groupes) | Reynolds moyen corrigé estimé | Valeur déjà utilisée dans XFOIL |
 |---|---:|---:|---:|
-| Faible | 7,081 m/s | 215 976 | 216 000 |
-| Haut | 22,200 m/s | 677 120 | 677 000 |
+| Faible | 7,080 m/s | 215 951 | 216 000 |
+| Haut | 22,203 m/s | 677 208 | 677 000 |
 
-Les nombres de Reynolds actuels sont donc bien choisis ; il ne s'agit pas d'une erreur à corriger. Les moyennes ci-dessus correspondent aux essais de pression et aux constantes d'air utilisées dans le code actuel ; le Reynolds de référence des mesures de sillage est légèrement différent (proche de 690k).
+Les nombres de Reynolds actuels sont donc bien choisis ; il ne s'agit pas d'une erreur à corriger. Les moyennes ci-dessus correspondent aux 83 essais de pression retenus et aux constantes d'air utilisées dans le code actuel ; le Reynolds de référence des mesures de sillage est légèrement différent (proche de 690k).
 
 ### Justification de Ncrit
 
@@ -322,7 +320,7 @@ alpha_eff = alpha_geom - alpha_i
 
 Lors du laboratoire, l'assistant a donné l'exemple d'une incidence géométrique de 20° correspondant à une incidence corrigée de 14,8°. C'est un repère utile pour la vérification, mais pas une valeur à imposer à tous les essais.
 
-Actuellement, les valeurs 216k et 677k ainsi que plusieurs incidences effectives (7,66°, 16,78° et 6,90°) sont fixées manuellement dans le script XFOIL. Réintégrer les données des 12 groupes et modifier la correction 3D peut faire évoluer les incidences et les Reynolds de référence.
+Actuellement, les valeurs 216k et 677k ainsi que plusieurs incidences effectives (7,66°, 16,78° et 6,90°) sont fixées manuellement dans le script XFOIL. Réintégrer les données retenues des 12 groupes (0° à 20°) et modifier la correction 3D peut faire évoluer les incidences et les Reynolds de référence.
 
 **Ordre des modifications à respecter :**
 
@@ -401,7 +399,7 @@ Cette étude est complémentaire à la gestion des échecs de convergence des it
 
 ## 7. Liste de suivi
 
-- [ ] Intégrer toutes les mesures expérimentales des 12 groupes.
+- [ ] Intégrer les 83 mesures de pression de 0° à 20° inclus et les 12 sillages à 0° des 12 groupes ; exclure les mesures à −10°, −5° et 22° de l'analyse.
 - [ ] Uniformiser le coefficient de géométrie NACA pour le volume (−0,3537 selon la séance pratique 5, sous hypothèse de bord de fuite fermé).
 - [ ] Appliquer les corrections et calculer les coefficients individuellement.
 - [ ] Ajouter le calcul des moyennes, écarts-types et effectifs dans un module statistique séparé.
