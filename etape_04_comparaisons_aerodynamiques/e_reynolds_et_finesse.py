@@ -14,7 +14,7 @@ def performances():
                 rapport = xf.Cl / xf.Cd.where(xf.Cd > 0)
                 ax.plot(xf.Alpha, rapport, marker = '.', ms = 3, color = couleur, label = f'Re = {r}')
                 i = rapport.idxmax()
-                ax.plot(xf.Alpha[i], rapport[i], '*', ms = 12, color = couleur)
+                ax.plot(xf.Alpha[i], rapport[i], '*', ms = 12, color = couleur, label = f'Maximum: Re = {r}')
                 print(f'Re = {r}, finesse maximale calculée = {rapport[i]:.2f} à {xf.Alpha[i]:g} deg')
             else:
                 ax.plot(xf.Cd, xf.Cl, color = couleur, label = f'Re = {r}')

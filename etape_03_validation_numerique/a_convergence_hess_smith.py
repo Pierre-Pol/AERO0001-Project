@@ -31,8 +31,8 @@ def graphes(controle):
     angle_xf, xf = read_cp(0, 7.5)
     ax = figure(f'Inviscid comparison at {angle_xf:g} deg', 'x/c [-]', r'$C_p$ [-]')
     p = solve_panel(panel_geometry(), angle_xf)
-    ax.plot(p['x_c'], p['cp'], '-', color = '#006ea6', linewidth = 2.5, label = 'Hess-Smith', zorder = 3)
-    ax.plot(xf.x, xf.Cp, ':', color = '#d62728', linewidth = 2.5, label = 'XFOIL', zorder = 4)
+    ax.plot(p['x_c'], p['cp'], '-', color = '#006ea6', linewidth = 4, label = 'Hess-Smith', zorder = 3)
+    ax.plot(xf.x, xf.Cp, color = '#d62728', linestyle = (0, (5, 3)), linewidth = 3.5, label = 'XFOIL', zorder = 4)
     ax.invert_yaxis()
     sauver('04_validation_cp')
 
