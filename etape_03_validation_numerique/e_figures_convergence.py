@@ -1,4 +1,4 @@
-# Mise en forme des trois figures de convergence XFOIL et LLT, séparée
+# Mise en forme des figures de convergence XFOIL et LLT, séparée
 # des calculs numériques : changer les titres, couleurs ou polices ici
 # ne périme pas les tableaux de convergence ni les simulations en cache.
 import os
@@ -15,29 +15,27 @@ def graphes_xfoil(maillage, iteration):
     from etape_03_validation_numerique.b_convergence_xfoil_visqueux import (
         ALPHA_TEST, REFERENCE, SEUIL_MAILLAGE, GRANDEURS, ETAPES, NOMS)
     os.makedirs(DOSSIER_FIGURES, exist_ok=True)
-    fig, axes = plt.subplots(1, 2, figsize=(13, 6), sharey=True)
-    for ax, regime in zip(axes, REGIMES):
+    # Deux images autonomes avec des axes identiques pour comparer les Reynolds.
+    ecart_max = maillage[[c + '_erreur_pct' for c in GRANDEURS]].max().max()
+    limite_y = max(2, 1.08 * ecart_max)
+    for regime, nom in zip(REGIMES, NOMS):
+        label_re = f'Re = {int(float(regime)):,}'.replace(',', ' ')
+        ax = figure(f'Mesh convergence | {label_re}\n{ALPHA_TEST:g} deg - reference: {REFERENCE} panels',
+                    'Number of panels', 'Relative difference (%)', (8, 6))
         t = maillage[maillage.Re == int(float(regime))]
         for c, marque, couleur, label in [('Cl', 'o', '#006ea6', r'$C_l$'), ('Cd', 's', '#006f52', r'$C_d$'), ('Cdp', '^', '#c24a16', r'$C_{d,p}$')]:
             ax.plot(t.N, t[c + '_erreur_pct'], marker=marque, color=couleur, label=label)
         ax.axhline(SEUIL_MAILLAGE, ls='--', color='0.3', label='1% threshold')
         ax.axvline(PANNEAUX_XFOIL, ls=':', color='0.35', label=f'{PANNEAUX_XFOIL} panels')
-        ax.set(title=f'Re = {int(float(regime)):,}'.replace(',', ' '), xlabel='Number of panels')
-        ax.tick_params(labelsize = 18)
         # Graduations choisies pour limiter la densité sur l'axe du maillage.
         ax.set_xticks([100, 160, 240, 320, 360]) # Modifier la liste pour personnaliser
-        ax.grid(True, alpha=0.25)
-    # Fixer la même échelle APRÈS avoir tracé les deux Reynolds, pour
-    # ne couper aucun des écarts du second sous-graphe.
-    ecart_max = maillage[[c + '_erreur_pct' for c in GRANDEURS]].max().max()
-    axes[0].set_ylim(-0.3, max(2, 1.08 * ecart_max))
-    axes[0].set_ylabel('Relative difference (%)', fontsize = 18)
-    fig.suptitle(f'Mesh convergence at {ALPHA_TEST:g} deg - reference: {REFERENCE} panels', fontsize = 18)
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc = 'lower center', ncol = 5, fontsize = 18)
-    plt.tight_layout(rect = (0, 0.10, 1, 0.93))
-    plt.savefig(os.path.join(DOSSIER_FIGURES, NOMS[0]), dpi = 300, bbox_inches = 'tight')
-    plt.close(fig)
+        ax.set_xlim(maillage.N.min() - 13, maillage.N.max() + 13)
+        ax.set_ylim(-0.3, limite_y)
+        sauver(nom[:-4], colonnes=3)
+    # Retirer uniquement l'ancienne image combinée, remplacée par les deux PNG.
+    ancien = os.path.join(DOSSIER_FIGURES, '11_xfoil_convergence.png')
+    if os.path.isfile(ancien):
+        os.remove(ancien)
 
     ax = figure('XFOIL solver convergence', 'Solver configuration', "Number of converged angles", (11, 6))
     positions = np.arange(len(ETAPES))
@@ -53,7 +51,7 @@ def graphes_xfoil(maillage, iteration):
     # Les graduations sur deux lignes exigent davantage d'espace pour la légende.
     ax.legend(loc='upper center', bbox_to_anchor=(0.5, -0.34), ncol=3, fontsize=18)
     plt.tight_layout()
-    plt.savefig(os.path.join(DOSSIER_FIGURES, NOMS[1]), dpi=300, bbox_inches='tight')
+    plt.savefig(os.path.join(DOSSIER_FIGURES, NOMS[-1]), dpi=300, bbox_inches='tight')
     plt.close(ax.figure)
 
 

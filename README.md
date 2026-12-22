@@ -17,7 +17,7 @@ Le programme utilise `etape_02_approche_theorique_numerique/XFOIL/xfoil.exe`. On
 ## Lancer uniquement les figures
 
 ```powershell
-python graphes.py                # Générer ou réafficher les 29 PNG
+python graphes.py                # Générer ou réafficher les 30 PNG
 python graphes.py --no-show       # Sans ouvrir de fenêtres
 python graphes.py --force         # Régénérer uniquement les images
 ```
@@ -53,7 +53,7 @@ Les quatre dernières commandes sont indépendantes des mesures brutes de souffl
 
 - `calculs_xfoil/` : tentatives, commandes, journaux, polaires, profils, diagnostics et séries retenues.
 - `resultats/` : six tableaux expérimentaux et trois tableaux de convergence.
-- `graphes/` : les 29 PNG et leur manifeste d'intégrité. L'affichage suit l'ordre scientifique même si les noms d'images existants sont conservés.
+- `graphes/` : les 30 PNG et leur manifeste d'intégrité. La convergence du maillage est enregistrée séparément pour les deux Reynolds (`11_xfoil_convergence_2.16e5.png` et `11_xfoil_convergence_6.77e5.png`), avec les mêmes échelles. L'affichage suit l'ordre scientifique.
 
 Ces sorties calculées sont locales et ignorées par Git; les mesures brutes sont versionnées dans le dossier expérimental. Aucune GitHub Action n'est nécessaire.
 

@@ -21,7 +21,7 @@ ALPHA_TEST = 15.0
 SEUIL_MAILLAGE = 1.0 # En pourcentage, distinct du seuil statistique expérimental
 GRANDEURS = ['Cl', 'Cd', 'Cdp']
 ETAPES = [str(ITER_XFOIL), str(ITER_RELANCE), 'Relances']
-NOMS = ['11_xfoil_convergence.png', '12_xfoil_iterations.png']
+NOMS = [f'11_xfoil_convergence_{r}.png' for r in REGIMES] + ['12_xfoil_iterations.png']
 TABLES = ['xfoil_convergence_maillage.csv', 'xfoil_convergence_iterations.csv']
 
 

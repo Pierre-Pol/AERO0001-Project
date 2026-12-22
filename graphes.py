@@ -1,4 +1,4 @@
-# Génère les 29 figures dans graphes/ dans l'ordre de la démarche.
+# Génère les figures dans graphes/ dans l'ordre de la démarche.
 # En exécution indépendante, seules les entrées numériques valides en cache
 # sont lues : aucune simulation XFOIL ni correction expérimentale n'est lancée.
 # Si nécessaire, les tableaux de convergence sont reconstruits à partir du cache.
@@ -41,7 +41,7 @@ def generer(actifs, resultats, tables_xfoil, table_llt, force=False):
                            'simulations': {re: cache.empreinte(os.path.join(chemin, 'cache.json')) for re, chemin in actifs.items()},
                            'sources': cache.sources(DOSSIER, sources)})
     if not force and cache.lire(DOSSIER_FIGURES, 'cache_figures.json', signature):
-        print('Les 29 figures sont en cache.')
+        print(f'Les {len(noms_figures())} figures sont en cache.')
         return
     coefficients, cp, cobra, profil = resultats
     dispositif(coefficients, cp)
@@ -75,7 +75,7 @@ def main():
     except (OSError, RuntimeError) as erreur:
         parser.error(f'{erreur} Si un calcul manque réellement, lancer main.py --no-show (sans --force).')
     generer(actifs, resultats, tables_xfoil, table_llt, args.force)
-    print('Les 29 PNG sont disponibles dans graphes/.')
+    print(f'Les {len(noms_figures())} PNG sont disponibles dans graphes/.')
     if not args.no_show:
         afficher(noms_figures())
 

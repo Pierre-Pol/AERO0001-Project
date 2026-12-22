@@ -20,12 +20,14 @@ from etape_02_approche_theorique_numerique.c_xfoil import commandes, geometrie, 
 def verifier():
     from etape_03_validation_numerique.b_convergence_xfoil_visqueux import ITERATIONS, NOMS, TABLES, GRANDEURS
     assert REYNOLDS_XFOIL == (216000, 677000)
-    assert ITERATIONS == (250, 500) and len(NOMS) == len(TABLES) == 2
+    assert ITERATIONS == (250, 500) and len(NOMS) == 3 and len(TABLES) == 2
     assert GRANDEURS == ['Cl', 'Cd', 'Cdp']
     from etape_03_validation_numerique.c_convergence_llt import NOMBRES, REFERENCE, SEUIL_LLT, NOM_FIGURE
     from graphes import noms_figures
     figures = noms_figures()
-    assert len(figures) == len(set(figures)) == 29
+    assert len(figures) == len(set(figures)) == 30
+    assert all(f'11_xfoil_convergence_{r}.png' in figures for r in REGIMES)
+    assert '11_xfoil_convergence.png' not in figures
     assert sum(nom.startswith('05_cp_') for nom in figures) == 12
     assert '02_incidence.png' in figures and '10_reynolds.png' not in figures
     assert NOMBRES == (5, 10, 20, 30, 40, 60) and REFERENCE == 60 and SEUIL_LLT == 0.001

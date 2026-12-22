@@ -106,7 +106,7 @@ def charge(coeff, cle, titre, unite):
 # 3. Affichage des PNG déjà enregistrés
 def afficher(noms):
     # L'affichage relit les PNG en résolution écran; les originaux à 300 dpi
-    # restent intacts. Les 29 fenêtres sont ouvertes sans recalcul des figures.
+    # restent intacts. Les fenêtres sont ouvertes sans recalcul des figures.
     with plt.rc_context({'figure.max_open_warning': 0}):
         for nom in noms:
             fig, ax = plt.subplots(figsize = (8, 6))
