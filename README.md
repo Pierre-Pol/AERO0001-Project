@@ -29,7 +29,7 @@ python graphes.py --force         # Régénérer uniquement les images
 | Dossier | Fichiers et rôle |
 | --- | --- |
 | `etape_01_approche_experimentale/` | `a_correction_blocage.py` : volume et blocage; `b_correction_3d.py` : LLT; `c_coefficients_et_sillage.py` : traitement individuel; `d_statistiques.py` : moyennes et écarts-types; `e_figures_experimentales.py` : profil et correction. |
-| `etape_02_approche_theorique_numerique/` | `a_profil_mince.py`, `b_hess_smith.py`, `c_xfoil.py` (simulations et lecture des polaires), `d_thwaites_michel.py`. |
+| `etape_02_approche_theorique_numerique/` | `a_profil_mince.py`, `b_hess_smith.py`, `c_xfoil.py` (simulations et lecture des polaires), `d_thwaites_michel.py`, `e_relances_xfoil.py` (récupération des incidences manquantes depuis une incidence supérieure). |
 | `etape_03_validation_numerique/` | `a_convergence_hess_smith.py`, `b_convergence_xfoil_visqueux.py`, `c_convergence_llt.py`, `d_controles_physiques.py`, `e_figures_convergence.py`. |
 | `etape_04_comparaisons_aerodynamiques/` | `a_pression_et_moment.py`, `b_portance_et_decrochage.py`, `c_couche_limite_et_transition.py`, `d_trainee_et_sillage.py`, `e_reynolds_et_finesse.py`. |
 | `outils_communs/` | `parametres.py`, `cache.py`, `compatibilite_cache.json` (empreintes de migration), `style_graphiques.py`, `tests.py`. |
@@ -62,7 +62,7 @@ Ces sorties calculées sont locales et ignorées par Git; les mesures brutes son
 - NACA 0018 du PS5, bord de fuite fermé (coefficient -0,3537).
 - Hess-Smith : 320 panneaux. LLT : 30 modes impairs.
 - XFOIL : 320 noeuds, Ncrit = 9 en visqueux, Reynolds 216 000 et 677 000, 41 incidences de 0 à 20 deg par 0,5 deg. Re = 0 en non visqueux (pas de Ncrit).
-- 250 itérations, relances ciblées à 500 sans réduire le pas, VACC = 0 si nécessaire; seules les lignes enregistrées avec PACC sont acceptées.
+- 250 itérations, relances ciblées à 500 sans réduire le pas, VACC = 0 si nécessaire; seules les lignes enregistrées avec PACC sont acceptées. Si un point reste absent, `main.py` essaie aussi de revenir depuis l'incidence supérieure convergée au même pas. Une tentative décroissante déjà enregistrée est réutilisée sans relancer XFOIL.
 
 ## Interprétation scientifique des résultats
 

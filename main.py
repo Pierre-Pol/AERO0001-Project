@@ -2,6 +2,7 @@
 # graphes.py pour produire les figures. Les caches valides sont réutilisés.
 import argparse
 from etape_02_approche_theorique_numerique.c_xfoil import executable, preparer
+from etape_02_approche_theorique_numerique.e_relances_xfoil import completer
 from etape_01_approche_experimentale.a_correction_blocage import VOLUME, BLOCAGE
 from etape_01_approche_experimentale.d_statistiques import experimentales
 from etape_01_approche_experimentale.c_coefficients_et_sillage import fichiers_mesures
@@ -26,6 +27,7 @@ def main():
     # pente de portance 2D calculée par le solveur pour chaque Reynolds.
     exe = executable(args.exe)
     actifs = preparer(exe, args.force)
+    completer(exe, actifs)
     resultats = experimentales(actifs, args.force)
     coefficients, _, cobra, _ = resultats
     print(f'Volume = {VOLUME:.6f} m3, blocage = {100 * BLOCAGE:.4f} %')

@@ -160,10 +160,47 @@ def verifier_convergence_cache():
                 raise AssertionError('Tentative modifiée acceptée en lecture seule')
 
 
-# 6. Contrôles sur nos résultats réels
+# 6. Relance décroissante : préserver les résultats déjà convergés
+def verifier_relance_decroissante():
+    from pathlib import Path
+    from unittest.mock import patch
+    from etape_02_approche_theorique_numerique import e_relances_xfoil as relances
+    with tempfile.TemporaryDirectory() as temporaire:
+        dossier = Path(temporaire) / 'serie'
+        dossier.mkdir()
+        source = Path(temporaire) / 'tentative'
+        source.mkdir()
+        colonnes = ['Alpha', 'Cl', 'Cd', 'Cdp', 'Cm', 'Top_Xtr', 'Bot_Xtr']
+        ancien = pd.DataFrame([[5.5, 0.67, .016, .009, -.002, .35, .95],
+                               [6.5, 0.81, .018, .010, -.010, .28, .97]], columns=colonnes)
+        ancien = ancien.assign(iterations_max=250, vacc=.01, tentative='initiale')
+        ancien.to_csv(dossier / 'polaire.csv', index=False)
+        (dossier / 'cp_06.5.csv').write_text('x,Cp\n0,1\n', encoding='utf-8')
+        cache.enregistrer(dossier, 'cache.json', dossier.name, os.listdir(dossier), {'absents': [6.0]})
+        nouveaux = pd.DataFrame([[6., .7352, .01693, .00977, -.0062, .3198, .9628],
+                                 [6.5, .82, .018, .010, -.010, .28, .97]], columns=colonnes)
+        (source / 'cp_06.0.csv').write_text('x,Cp\n0,1\n', encoding='utf-8')
+        with patch.object(relances, 'grille', return_value=np.array([5.5, 6., 6.5])), \
+                patch.object(relances, 'tentative', return_value=(str(source), nouveaux)) as appel:
+            assert relances.completer_serie('xfoil_test', 216000, dossier) == 1
+            assert appel.call_args.kwargs['angles'] == (6.5, 6.)
+            assert appel.call_args.kwargs['vacc'] == 0
+            table = pd.read_csv(dossier / 'polaire.csv')
+            assert table.Alpha.tolist() == [5.5, 6., 6.5]
+            pd.testing.assert_frame_equal(table[table.Alpha != 6.].reset_index(drop=True), ancien)
+            assert table.loc[table.Alpha == 6., 'Cl'].item() == .7352
+            assert (dossier / 'cp_06.0.csv').is_file()
+            assert cache.lire(dossier, 'cache.json', dossier.name)['informations']['absents'] == []
+            assert relances.completer_serie('xfoil_test', 216000, dossier) == 0
+            assert appel.call_count == 1
+
+
+# 7. Contrôles sur nos résultats réels
 def integration(exe):
     from etape_01_approche_experimentale.d_statistiques import experimentales
+    from etape_02_approche_theorique_numerique.e_relances_xfoil import completer
     actifs = preparer(exe)
+    completer(exe, actifs)
     assert set(actifs) == {0, 216000, 677000}
     brutes = fichiers_mesures()
     assert len(brutes) == 99 and len({f.parent.name for f in brutes}) == 12
@@ -194,7 +231,7 @@ def integration(exe):
     assert np.isfinite(llt.erreur_pct).all()
 
 
-# 7. Exécution indépendante
+# 8. Exécution indépendante
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Contrôles du projet AERO0001')
     parser.add_argument('--integration', action='store_true')
@@ -205,6 +242,7 @@ if __name__ == '__main__':
     verifier_cache()
     verifier_cp()
     verifier_convergence_cache()
+    verifier_relance_decroissante()
     if args.integration:
         integration(executable(args.exe))
     print('Contrôles réussis.')
