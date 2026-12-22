@@ -1,8 +1,7 @@
 # Compare la traînée de pression, le sillage Cobra et la décomposition XFOIL.
 import numpy as np
 from outils_communs.parametres import CHORD, REGIMES
-from etape_01_approche_experimentale.d_statistiques import barres
-from outils_communs.style_graphiques import figure, sauver, courbe, mesures, charge
+from outils_communs.style_graphiques import figure, sauver, courbe, mesures, charge, ajouter_ecarts
 
 
 # 1. Traînée de pression
@@ -13,7 +12,9 @@ def pression(coeff):
 # 2. Sillage et décomposition numérique de la traînée
 def trainee(cobra, profil):
     ax = figure('Sillage moyen à 0 deg', r'$u/U_\infty$ [-]', 'y/c [-]')
-    ax.errorbar(profil.rapport, profil.y / CHORD, xerr = np.nan_to_num(barres(profil, 'rapport')), fmt = 'o-', label = '12 traversées')
+    t = profil.assign(y_c = profil.y / CHORD)
+    ligne, = ax.plot(t.rapport, t.y_c, 'o-', ms = 4, label = '12 traversées')
+    ajouter_ecarts(ax, t, 'rapport', 'y_c', ligne.get_color(), horizontal=True)
     ax.axvline(1, ls = '--', color = '0.4', label = 'Vent extérieur')
     sauver('08_sillage')
     xf = courbe(REGIMES[1])
