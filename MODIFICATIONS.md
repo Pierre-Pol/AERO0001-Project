@@ -1,10 +1,10 @@
 # AERO0001 — Suivi des modifications
 
-**Dernière mise à jour : 21 décembre 2026**
+**Dernière mise à jour : 22 décembre 2026**
 
 ## Objectif du document
 
-Ce document rassemble les modifications discutées et comprises jusqu'à présent. Il sera complété progressivement, à mesure que les différentes parties du projet seront étudiées.
+Ce document rassemble les modifications discutées, comprises et validées avec Pierre-Pol. Il sera complété progressivement, à mesure que les différentes parties du projet seront étudiées. Les décisions finales remplacent les suggestions antérieures : ne pas ajouter de corrections non validées.
 
 Il ne s'agit pas d'une liste de toutes les erreurs potentielles du projet : seuls les points déjà discutés sont repris ici.
 
@@ -106,7 +106,7 @@ Une faible dispersion entre essais témoigne de leur répétabilité ; elle ne g
 
 ## 3. Paramètres des simulations XFOIL
 
-**Statut :** décisions retenues, harmonisation à réaliser.
+**Statut :** décisions retenues ; conserver le pas de Romain.
 
 **Fichiers concernés :** `XFOIL/automatedBatchXFoil.py` et `codes/00_run_xfoil_exp_match.py`.
 
@@ -127,11 +127,11 @@ Une faible dispersion entre essais témoigne de leur répétabilité ; elle ne g
 | Reynolds | Conserver les 6 valeurs déjà présentes : 150k, 216k, 300k, 450k, 600k et 677k. |
 | Ncrit | Utiliser 5, 7, 9, 11, 13 pour les 6 Reynolds lors de l'étude des polaires. |
 | Incidence | Conserver l'intervalle de 0° à 25°. |
-| Pas nominal | Uniformiser à 0,25° pour toutes les polaires. |
+| Pas nominal | Conserver 0,5° pour les polaires de Romain ; ne pas réduire localement le pas. Ne pas régénérer les polaires existantes uniquement pour harmoniser leur pas. |
 | Nombre maximal d'itérations | Conserver 250 pour la première tentative de chaque point. |
 | Simulation non visqueuse | Conserver une configuration. |
 
-Cela correspond à 30 configurations visqueuses, chacune avec 101 incidences demandées (3 030 points demandés, hors tentatives supplémentaires).
+Une polaire de 0° à 25° au pas de 0,5° comporte 51 incidences demandées, hors tentatives supplémentaires. Les polaires générales déjà disponibles à 0,25° peuvent rester telles quelles.
 
 Il est inutile d'étendre systématiquement les polaires XFOIL aux incidences négatives, compte tenu de la symétrie du NACA 0018. Pour des comparaisons aux incidences négatives, exploiter la symétrie théorique ou calculer ponctuellement les incidences nécessaires.
 
@@ -180,17 +180,13 @@ par :
 for nc in [5.0, 7.0, 9.0, 11.0, 13.0]:
 ```
 
-Passer de la commande XFOIL :
+Conserver la commande XFOIL de Romain :
 
 ```text
 ASeq 0 25 0.5
 ```
 
-à :
-
-```text
-ASeq 0 25 0.25
-```
+Ne pas imposer un pas de 0,25°, ni effectuer un raffinement local du pas.
 
 Conserver les deux scripts séparés : il n'est pas nécessaire de fusionner la simulation paramétrique générale et celle adaptée à l'expérience.
 
@@ -215,12 +211,10 @@ Ces absences suggèrent des échecs numériques, mais il faut consulter les mess
 
 | Tentative | Pas d'approche | Maximum d'itérations |
 |---|---:|---:|
-| 1 — Calcul initial | 0,25° | 250 |
-| 2 — Nouvelle tentative | 0,25° | 500 |
-| 3 — Réduction du pas | 0,125° | 500 |
-| 4 — Dernière tentative | 0,0625° | 500 |
+| 1 — Calcul initial | 0,5° | 250 |
+| 2 — Nouvelle tentative | 0,5° | 500 |
 
-Repartir si possible d'une solution voisine convergée et avancer progressivement vers l'incidence cible. Réinitialiser la couche limite si nécessaire. Les angles intermédiaires servent à atteindre le point cible : le pas nominal de la polar reste 0,25°.
+Repartir si possible d'une solution voisine convergée, sans modifier le pas de 0,5°. Réinitialiser la couche limite si nécessaire. Aucune réduction locale du pas ni simulation intermédiaire à pas plus fin n'est retenue.
 
 Si l'échec persiste, signaler le point comme non convergé et ne pas inventer de résultat. Conserver les messages d'exécution, les erreurs, les tentatives et les points manquants. Cette limite est un choix pragmatique, pas une exigence de XFOIL.
 
@@ -305,7 +299,7 @@ Le coefficient −0,3537 vient directement de l'énoncé de la séance pratique 
 
 La variation du volume est d'environ 1 %, mais son effet sur la vitesse corrigée et le Reynolds est négligeable (environ 0,0015 % en relatif). Cette modification vise donc avant tout la cohérence géométrique des calculs, et non la correction d'une erreur physique importante.
 
-### Validation des corrections expérimentales et transmission automatique à XFOIL
+### Validation des corrections expérimentales et sélection des résultats XFOIL
 
 **Statut :** à vérifier puis à implémenter.
 
@@ -335,18 +329,28 @@ Actuellement, les valeurs 216k et 677k ainsi que plusieurs incidences effectives
 1. Vérifier la formulation des corrections expérimentales, en particulier la correction 3D relevée par Romain.
 2. Appliquer les corrections individuellement aux essais et calculer les statistiques par régime et incidence nominale.
 3. Enregistrer les Reynolds corrigés de référence et les incidences effectives dans les fichiers de résultats expérimentaux, en conservant également les incidences géométriques.
-4. Faire lire automatiquement ces valeurs par le script XFOIL, au lieu de les saisir manuellement.
-5. Générer les distributions de pression XFOIL aux incidences effectives expérimentales pertinentes et vérifier que les comparaisons utilisent les mêmes conditions.
+4. Utiliser ces valeurs dans les comparaisons, en sélectionnant les distributions de pression XFOIL déjà disponibles les plus proches des incidences effectives expérimentales.
+5. Conserver les légendes de Romain qui indiquent les incidences réellement comparées.
 
-La correction 3D doit être validée avant de régénérer les simulations de comparaison. Il ne faut pas sélectionner automatiquement une correction simplement parce qu'elle reproduit mieux les courbes XFOIL.
+Il n'est pas nécessaire de régénérer des distributions de pression à l'incidence effective exacte uniquement pour supprimer un petit écart d'incidence. La correction 3D doit être cohérente avant les comparaisons. Il ne faut pas sélectionner automatiquement une correction simplement parce qu'elle reproduit mieux les courbes XFOIL.
 
-### Incidences expérimentales
+### Incidences expérimentales — décision finale du 22 décembre 2026
 
-- Les polaires XFOIL couvrent 0° à 25° par pas de 0,25°.
+**Statut :** méthode de Romain conservée ; aucune modification demandée sur le choix du pas, la sélection des Cp ou les légendes.
+
+- Conserver les polaires de Romain de 0° à 25° au pas de 0,5°, sans réduction locale du pas pour la convergence ni pour affiner les résultats.
 - Les points expérimentaux restent aux incidences réellement disponibles, corrigées en incidences effectives pour la comparaison 2D.
-- Pour comparer les distributions de Cp, effectuer des simulations ponctuelles aux incidences effectives expérimentales exactes (par exemple 7,43° si c'est le résultat de la correction d'une incidence géométrique de 10°).
-- Récupérer automatiquement ces incidences dans les résultats du traitement expérimental ; éviter les angles corrigés codés en dur.
-- Ne pas interpoler les mesures pour créer de nouveaux points expérimentaux.
+- Pour comparer les distributions de Cp, sélectionner le fichier de distribution **déjà disponible** à l'incidence la plus proche de l'incidence effective, comme dans `read_cp()` de Romain. Une ligne de polaire à un angle donné ne garantit pas l'existence d'un fichier Cp à cet angle.
+- Conserver les légendes actuelles indiquant les incidences effectivement comparées. Ne pas interpoler les mesures pour créer de nouveaux points expérimentaux.
+
+| Reynolds | Incidence effective v4 | Incidence Cp XFOIL disponible | Écart |
+|---|---:|---:|---:|
+| Faible | 7,313° | 7,31° | 0,003° |
+| Haut | 7,418° | 7,42° | 0,002° |
+| Faible | 14,627° | 15° | 0,373° |
+| Haut | 14,836° | 15° | 0,164° |
+
+À faible Reynolds, 14,5° serait plus proche de 14,627°, mais le fichier Cp à 14,5° n'est pas disponible dans v4. Garder 15° : la comparaison à 20° géométriques est déjà qualitative, compte tenu des limites de la LLT lorsque l'écoulement est séparé. Il n'est pas demandé de relancer XFOIL pour obtenir une incidence exacte.
 
 ### Validation numérique : état après réception des codes de Romain (AERO0001_Final_v4.zip)
 
@@ -403,13 +407,13 @@ Cette étude est complémentaire à la gestion des échecs de convergence des it
 - [ ] Ajouter le calcul des moyennes, écarts-types et effectifs dans un module statistique séparé.
 - [ ] Définir les critères absolus d'affichage des barres d'erreur près de zéro, puis adapter les graphiques.
 - [ ] Compléter les valeurs de Ncrit aux Reynolds expérimentaux pour les polaires.
-- [ ] Uniformiser le pas d'incidence nominal des polaires à 0,25°.
+- [x] Décision validée : conserver le pas de 0,5° de Romain sans réduction locale (aucune modification).
 - [ ] Ajouter la gestion automatique des tentatives de convergence et des messages du solveur.
 - [ ] Tester les nouvelles tentatives sur les points manquants.
 - [ ] Corriger l'extraction de Top_Xtr et Bot_Xtr.
 - [ ] Valider la correction 3D (incidence induite, portance locale/globale et projection des forces).
-- [ ] Transmettre automatiquement les Reynolds corrigés de référence et les incidences effectives du traitement expérimental au script XFOIL.
-- [ ] Générer automatiquement les Cp XFOIL correspondant aux incidences effectives expérimentales.
+- [ ] Utiliser les Reynolds corrigés de référence et les incidences effectives du traitement expérimental dans les comparaisons XFOIL, en conservant la sélection des fichiers Cp disponibles les plus proches.
+- [x] Décision validée : conserver la sélection du Cp existant à l'incidence la plus proche et les légendes de Romain (aucune modification).
 - [x] Vérifier la convergence de Hess–Smith et comparer à XFOIL non visqueux (archive de Romain v4, à intégrer dans la version finale).
 - [x] Vérifier numériquement le nombre de modes de Fourier de la LLT (calcul indépendant documenté ci-dessus ; garder le tableau en réserve).
 - [ ] Vérifier la convergence en nombre de points dans XFOIL visqueux.
