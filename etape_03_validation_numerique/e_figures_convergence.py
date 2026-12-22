@@ -18,7 +18,7 @@ def graphes_xfoil(maillage, iteration):
     fig, axes = plt.subplots(1, 2, figsize=(13, 6), sharey=True)
     for ax, regime in zip(axes, REGIMES):
         t = maillage[maillage.Re == int(float(regime))]
-        for c, marque, couleur, label in [('Cl', 'o', COULEURS[0], r'$C_l$'), ('Cd', 's', '#006f52', r'$C_d$'), ('Cdp', '^', COULEURS[1], r'$C_{d,p}$')]:
+        for c, marque, couleur, label in [('Cl', 'o', '#006ea6', r'$C_l$'), ('Cd', 's', '#006f52', r'$C_d$'), ('Cdp', '^', '#c24a16', r'$C_{d,p}$')]:
             ax.plot(t.N, t[c + '_erreur_pct'], marker=marque, color=couleur, label=label)
         ax.axhline(SEUIL_MAILLAGE, ls='--', color='0.3', label='1% threshold')
         ax.axvline(PANNEAUX_XFOIL, ls=':', color='0.35', label=f'{PANNEAUX_XFOIL} panels')

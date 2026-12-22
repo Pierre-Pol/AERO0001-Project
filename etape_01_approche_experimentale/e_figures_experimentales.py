@@ -1,7 +1,7 @@
 # Visualise le profil instrumenté et l'incidence induite calculée par la LLT.
 from outils_communs.parametres import REGIMES, Z_TAPS, AR_EFF
 from etape_02_approche_theorique_numerique.b_hess_smith import generate_naca0018
-from outils_communs.style_graphiques import figure, sauver
+from outils_communs.style_graphiques import figure, sauver, COULEURS
 
 
 # 1. Dispositif expérimental et incidence induite
@@ -22,7 +22,7 @@ def dispositif(coeff, cp):
     sauver('01_profil', 2)
 
     ax = figure(f'Linear LLT correction (AR = {AR_EFF:g})', 'Geometric angle [deg]', 'Induced angle [deg]')
-    for r, couleur in zip(REGIMES, ['#d08000', '#006ea6']):
+    for r, couleur in zip(REGIMES, COULEURS):
         t = coeff[coeff.regime == r].sort_values('angle')
         induit = t.induit
         non_nul = t.angle != 0

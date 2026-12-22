@@ -13,7 +13,8 @@ from etape_02_approche_theorique_numerique.a_profil_mince import portance, momen
 
 # 1. Présentation commune et sauvegarde dans graphes/
 SEUIL_GRAPHIQUE = 0.02 # Fraction de l'amplitude de l'axe avant les barres
-COULEURS = ['#006ea6', '#c24a16']
+# Couleurs des Reynolds de Romain : faible Re en orange, haut Re en bleu.
+COULEURS = ['#ff7f0e', '#1f77b4']
 DOSSIER_FIGURES = os.path.join(DOSSIER, 'graphes')
 plt.rcParams.update({'font.size': 18, 'axes.titlesize': 18, 'figure.titlesize': 18, 'legend.fontsize': 18, 'axes.labelsize': 18, 'xtick.labelsize': 18, 'ytick.labelsize': 18})
 

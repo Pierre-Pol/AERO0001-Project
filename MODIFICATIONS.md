@@ -31,7 +31,7 @@ Référence : `AERO0001_Final_v4.zip`. Ce document reprend uniquement les change
 ## 5. Graphiques et organisation du code
 
 - Séparation des figures regroupées de Romain en graphiques individuels (avec reprise des titres et légendes du profil instrumenté et de l'incidence induite), adaptation aux moyennes expérimentales et ajout de la comparaison XFOIL non visqueux au moment. Les autres représentations scientifiques de Romain sont conservées.
-- Harmonisation de la présentation suivant le prompt Code (police 18, titres et légendes en anglais, unités, grille, PNG 300 dpi), avec un total de 29 graphiques incluant les trois nouvelles figures de convergence. Les marqueurs de séparation, transition et recollement sur Cf sont conservés.
+- Harmonisation des couleurs des Reynolds avec Romain (faible Reynolds orange, haut Reynolds bleu) et de la présentation suivant le prompt Code (police 18, titres et légendes en anglais, unités, grille, PNG 300 dpi), avec un total de 29 graphiques incluant les trois nouvelles figures de convergence. Les marqueurs de séparation, transition et recollement sur Cf sont conservés.
 - Réorganisation des scripts Python et ajout d'un cache local : un premier lancement recalcule les résultats et les figures; les lancements suivants réutilisent les sorties valides. Une modification exclusivement graphique ne relance pas XFOIL.
 
 La théorie du profil mince, la méthode de Hess-Smith (320 panneaux et convergence à 5 deg), la correction LLT linéaire, les méthodes de Thwaites et Michel et la méthode du déficit de quantité de mouvement du sillage existaient déjà dans la version de Romain. Elles ne constituent pas de nouvelles méthodes ajoutées au projet.
