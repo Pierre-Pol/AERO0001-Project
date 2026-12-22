@@ -4,7 +4,7 @@ from outils_communs.parametres import CHORD, REGIMES
 from outils_communs.style_graphiques import figure, sauver, courbe, mesures, charge, ajouter_ecarts
 
 
-# 1. Pressure drag
+# 1. Traînée de pression
 def pression(coeff):
     charge(coeff, 'Cdp', 'Pressure drag', r'$C_{d,p}$ [-]')
 

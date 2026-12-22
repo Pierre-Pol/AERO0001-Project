@@ -49,7 +49,34 @@ def verifier():
     assert np.isfinite(ecarts_visibles(stats.Cl_std, (0, 2))[0])
 
 
-# 2. Contrôle du cache et lecture d'une polaire partielle
+# 2. Contrôle des barres d'erreur et des limites des axes
+def verifier_ecarts_graphiques():
+    import matplotlib.pyplot as plt
+    from outils_communs.style_graphiques import ajouter_ecarts, tracer_ecarts
+    t = pd.DataFrame({'x': [0., 1.], 'y': [0., 1.], 'x_std': [2., np.nan], 'y_std': [2., np.nan]})
+    fig, axes = plt.subplots(1, 2)
+    try:
+        # Axe Cp inversé : conserver l'orientation et afficher toute la barre.
+        ax = axes[0]
+        ax.plot(t.x, t.y, 'o')
+        ax.invert_yaxis()
+        ajouter_ecarts(ax, t, 'x', 'y', 'blue')
+        tracer_ecarts(ax)
+        assert ax.yaxis_inverted()
+        assert min(ax.get_ylim()) <= -2 and max(ax.get_ylim()) >= 2
+        # Sillage : écart horizontal, et limites verticales imposées conservées.
+        ax = axes[1]
+        ax.plot(t.x, t.y, 'o')
+        ax.set_ylim(-0.5, 1.5)
+        ajouter_ecarts(ax, t, 'x', 'y', 'blue', horizontal = True)
+        tracer_ecarts(ax)
+        assert min(ax.get_xlim()) <= -2 and max(ax.get_xlim()) >= 2
+        assert ax.get_ylim() == (-0.5, 1.5)
+    finally:
+        plt.close(fig)
+
+
+# 3. Contrôle du cache et lecture d'une polaire partielle
 def verifier_cache():
     with tempfile.TemporaryDirectory() as dossier:
         fichier = os.path.join(dossier, 'polaire.txt')
@@ -66,7 +93,7 @@ def verifier_cache():
         assert cache.lire(dossier, 'cache.json', 'signature-a') is None
 
 
-# 3. Lecture de CPWR : formats Linux et Windows, sans perte de points.
+# 4. Lecture de CPWR : formats Linux et Windows, sans perte de points.
 def verifier_cp():
     maillage = np.array([[1., 0.], [0.5, 0.1], [0., 0.], [1., 0.]])
     valeurs = [0.3, -0.5, 1., 0.3]
@@ -93,7 +120,7 @@ def verifier_cp():
                 raise AssertionError('Distribution Cp incorrecte acceptée')
 
 
-# 4. Reconstruction de la convergence à partir du cache, sans solveur.
+# 5. Reconstruction de la convergence à partir du cache, sans solveur.
 def verifier_convergence_cache():
     from unittest.mock import patch
     from etape_03_validation_numerique import b_convergence_xfoil_visqueux as vx
@@ -132,7 +159,7 @@ def verifier_convergence_cache():
                 raise AssertionError('Tentative modifiée acceptée en lecture seule')
 
 
-# 5. Contrôles sur nos résultats réels
+# 6. Contrôles sur nos résultats réels
 def integration(exe):
     from etape_01_approche_experimentale.d_statistiques import experimentales
     actifs = preparer(exe)
@@ -166,13 +193,14 @@ def integration(exe):
     assert np.isfinite(llt.erreur_pct).all()
 
 
-# 6. Exécution indépendante
+# 7. Exécution indépendante
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Contrôles du projet AERO0001')
     parser.add_argument('--integration', action='store_true')
     parser.add_argument('--exe')
     args = parser.parse_args()
     verifier()
+    verifier_ecarts_graphiques()
     verifier_cache()
     verifier_cp()
     verifier_convergence_cache()

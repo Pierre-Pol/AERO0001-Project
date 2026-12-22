@@ -6,7 +6,7 @@ from etape_02_approche_theorique_numerique.d_thwaites_michel import thwaites, ne
 from outils_communs.style_graphiques import figure, sauver, courbe, COULEURS
 
 
-# 1. Boundary layer et frottement
+# 1. Couche limite et frottement
 def couche():
     angles = np.arange(0, 20.01, 0.5)
     for face, nom, colonne in [('upper', 'Upper surface', 'Top_Xtr'), ('lower', 'Lower surface', 'Bot_Xtr')]:

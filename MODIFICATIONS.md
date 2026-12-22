@@ -6,7 +6,7 @@ Référence : `AERO0001_Final_v4.zip`. Ce document reprend uniquement les change
 
 - Intégration des fichiers `.dat` bruts des 12 groupes directement dans le dépôt, sans archive ZIP à fournir. Exploitation de ces données au lieu des seuls 6 essais de pression et de l'unique sillage du groupe 9 : 83 essais de pression et 12 traversées Cobra sont désormais traités.
 - Conservation des incidences géométriques 0, 5, 10, 15, 18 et 20 deg aux deux Reynolds. Les incidences négatives et 22 deg ne sont pas utilisées.
-- Calcul des coefficients pour chaque essai après correction, puis calcul de la moyenne et de l'écart-type d'échantillon. Les écarts-types sont affichés lorsqu'ils atteignent 1 % de la valeur absolue de la moyenne (ou sont non nuls si la moyenne est nulle). Une mesure unique n'a pas d'écart-type estimable.
+- Calcul des coefficients pour chaque essai après correction, puis calcul de la moyenne et de l'écart-type d'échantillon. Les barres représentent ± un écart-type d'échantillon lorsqu'il atteint 0,5 % de l'amplitude de l'axe concerné avant l'ajout des barres (axe horizontal pour le sillage). Ce filtre de lisibilité n'affecte pas les résultats numériques. Une mesure unique n'a pas d'écart-type estimable.
 - Passage de 6 à 12 distributions de pression Cp et représentation du sillage moyen avec les dispersions disponibles.
 
 ## 2. Géométrie
@@ -30,9 +30,8 @@ Référence : `AERO0001_Final_v4.zip`. Ce document reprend uniquement les change
 
 ## 5. Graphiques et organisation du code
 
-- Représentation de l'incidence effective en fonction de l'incidence géométrique plutôt que de l'incidence induite.
-- Séparation des figures regroupées de Romain en graphiques individuels, adaptation aux moyennes expérimentales et ajout de la comparaison XFOIL non visqueux au moment. Les autres représentations scientifiques de Romain sont conservées.
-- Harmonisation de la présentation suivant le prompt Code (police 15, unités, grille, légendes, PNG 300 dpi), avec un total de 29 graphiques incluant les trois nouvelles figures de convergence. Les marqueurs de séparation, transition et recollement sur Cf sont conservés.
+- Séparation des figures regroupées de Romain en graphiques individuels (avec reprise des titres et légendes du profil instrumenté et de l'incidence induite), adaptation aux moyennes expérimentales et ajout de la comparaison XFOIL non visqueux au moment. Les autres représentations scientifiques de Romain sont conservées.
+- Harmonisation de la présentation suivant le prompt Code (police 18, titres et légendes en anglais, unités, grille, PNG 300 dpi), avec un total de 29 graphiques incluant les trois nouvelles figures de convergence. Les marqueurs de séparation, transition et recollement sur Cf sont conservés.
 - Réorganisation des scripts Python et ajout d'un cache local : un premier lancement recalcule les résultats et les figures; les lancements suivants réutilisent les sorties valides. Une modification exclusivement graphique ne relance pas XFOIL.
 
 La théorie du profil mince, la méthode de Hess-Smith (320 panneaux et convergence à 5 deg), la correction LLT linéaire, les méthodes de Thwaites et Michel et la méthode du déficit de quantité de mouvement du sillage existaient déjà dans la version de Romain. Elles ne constituent pas de nouvelles méthodes ajoutées au projet.

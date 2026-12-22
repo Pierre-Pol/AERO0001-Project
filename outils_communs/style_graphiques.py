@@ -9,10 +9,10 @@ from outils_communs.parametres import DOSSIER, REGIMES
 from etape_02_approche_theorique_numerique.c_xfoil import read_polar, grille
 from etape_02_approche_theorique_numerique.b_hess_smith import panel_geometry, solve_panel
 from etape_02_approche_theorique_numerique.a_profil_mince import portance, moment
-SEUIL_GRAPHIQUE = 0.005
 
 
 # 1. Présentation commune et sauvegarde dans graphes/
+SEUIL_GRAPHIQUE = 0.005 # Fraction de l'amplitude de l'axe avant les barres
 COULEURS = ['#006ea6', '#c24a16']
 DOSSIER_FIGURES = os.path.join(DOSSIER, 'graphes')
 plt.rcParams.update({'font.size': 18, 'axes.titlesize': 18, 'figure.titlesize': 18, 'legend.fontsize': 18, 'axes.labelsize': 18, 'xtick.labelsize': 18, 'ytick.labelsize': 18})
@@ -62,13 +62,13 @@ def tracer_ecarts(ax):
             erreurs = {'xerr' if horizontal else 'yerr': valeurs[valides]}
             ax.errorbar(x[valides], y[valides], **erreurs, fmt = 'none',
                         capsize = 5, color = couleur, zorder = 6, elinewidth = 1.2)
-    ax.set_xlim(limites_x)
-    ax.set_ylim(limites_y)
+    # Le seuil reste celui des axes sans barres. Les limites automatiques
+    # peuvent s'élargir pour ne pas couper une barre d'erreur visible.
+    ax.autoscale_view()
 
 def mesures(ax, table, x, y, couleur, marque, nom):
     ax.plot(table[x], table[y], marque, color = couleur, label = nom, ms = 4, zorder = 5)
     ajouter_ecarts(ax, table, x, y, couleur)
-
 
 
 # 2. Comparaison commune des coefficients de force et de moment
