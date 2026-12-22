@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from outils_communs import cache
 from outils_communs.parametres import CHORD, REGIMES, REYNOLDS_XFOIL, PANNEAUX_XFOIL, NCRIT
-from etape_01_approche_experimentale.c_coefficients_et_sillage import sillage
+from etape_01_approche_experimentale.c_coefficients_et_sillage import sillage, fichiers_mesures
 from etape_01_approche_experimentale.d_statistiques import resumer, barres
 from etape_02_approche_theorique_numerique.c_xfoil import grille, lire_brut, read_polar, read_cp, read_bl, manquants
 from etape_02_approche_theorique_numerique.b_hess_smith import panel_geometry, solve_panel
@@ -68,6 +68,8 @@ def integration(exe):
     from etape_01_approche_experimentale.d_statistiques import experimentales
     actifs = preparer(exe)
     assert set(actifs) == {0, 216000, 677000}
+    brutes = fichiers_mesures()
+    assert len(brutes) == 99 and len({f.parent.name for f in brutes}) == 12
     coeff, cp, cobra, profil = experimentales(actifs)
     assert coeff.n.tolist() == [11, 5, 11, 6, 1, 11, 11, 3, 11, 1, 1, 11]
     assert len(cp) == 12 * 39 and len(profil) == 21

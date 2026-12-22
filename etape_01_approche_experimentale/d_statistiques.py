@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 from outils_communs.parametres import DOSSIER, DATA, SEUIL
 from outils_communs import cache
-from etape_01_approche_experimentale.c_coefficients_et_sillage import analyser
+from etape_01_approche_experimentale.c_coefficients_et_sillage import analyser, fichiers_mesures
 
 
 # 1. Calcul des statistiques par condition et position
@@ -52,12 +52,10 @@ def lire_resultats():
 # 4. Préparation et lecture des résultats expérimentaux
 def experimentales(actifs, force=False, lecture_seule=False):
     dossier = os.path.join(DOSSIER, 'resultats')
-    zip_mesures = os.path.join(DATA, 'students_data.zip')
-    if not os.path.isfile(zip_mesures):
-        raise FileNotFoundError('Placer les données originales students_data.zip dans donnees/.')
-    signature = cache.cle({'mesures': cache.empreinte(zip_mesures),
+    mesures = {f.relative_to(DATA).as_posix(): cache.empreinte(f) for f in fichiers_mesures()}
+    signature = cache.cle({'mesures': mesures,
                            'polaires': {re: cache.empreinte(os.path.join(actifs[re], 'polaire.csv')) for re in (216000, 677000)},
-                           'sources': cache.sources_calcul(DOSSIER, ['outils_communs/parametres.py', 'etape_01_approche_experimentale/a_correction_blocage.py', 'etape_01_approche_experimentale/c_coefficients_et_sillage.py', 'etape_01_approche_experimentale/b_correction_3d.py', 'etape_01_approche_experimentale/d_statistiques.py', 'etape_02_approche_theorique_numerique/c_xfoil.py', 'outils_communs/cache.py'], 'experimental')})
+                           'sources': cache.sources(DOSSIER, ['outils_communs/parametres.py', 'etape_01_approche_experimentale/a_correction_blocage.py', 'etape_01_approche_experimentale/c_coefficients_et_sillage.py', 'etape_01_approche_experimentale/b_correction_3d.py', 'etape_01_approche_experimentale/d_statistiques.py', 'etape_02_approche_theorique_numerique/c_xfoil.py', 'outils_communs/cache.py'])})
     noms = [nom + '.csv' for nom in ('coefficients', 'pressions', 'cobra', 'profil_cobra', 'essais', 'traversees')]
     if not force and cache.lire(dossier, 'cache_experimental.json', signature):
         print('Mesures corrigées et statistiques en cache.')

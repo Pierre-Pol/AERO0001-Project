@@ -2,7 +2,7 @@
 # Chaque traversée Cobra donne séparément une estimation de la traînée totale de section.
 import os
 import re
-import zipfile
+from pathlib import Path
 import numpy as np
 import pandas as pd
 from outils_communs.parametres import DATA, CHORD, NU, RHO, REGIMES, ANGLES, integrer
@@ -42,46 +42,51 @@ def sillage(y, u):
     return y, rapport, vitesse, cd
 
 
-# 3. Traitement par essai avant toute moyenne
+# 3. Fichiers bruts des groupes, classés dans le même ordre que l'archive
+# d'origine. Les fichiers de description et les anciennes archives sont ignorés.
+def fichiers_mesures():
+    fichiers = sorted(Path(DATA).glob('group_*/*.dat'), key=lambda p: p.as_posix())
+    if not fichiers:
+        raise FileNotFoundError(f'Aucune mesure brute dans {DATA}. Vérifier le dépôt téléchargé.')
+    return fichiers
+
+
+# 4. Traitement par essai avant toute moyenne
 def analyser(blocage=BLOCAGE):
     rapports = {r: solve_llt(lift_slope(r))[2] for r in REGIMES}
     essais, prises, sillages, profils = [], [], [], []
-    chemin = os.path.join(DATA, 'students_data.zip')
-    with zipfile.ZipFile(chemin) as archive:
-        for nom in sorted(archive.namelist()):
-            if not nom.endswith('.dat'):
-                continue
-            fichier = os.path.basename(nom)
-            with archive.open(nom) as flux:
-                entete = flux.readline().decode()
-                angle = float(re.search(r'AoA:\s*([-\d.]+)', entete)[1])
-                valeurs = np.loadtxt(flux)
-            if not np.isfinite(valeurs).all():
-                raise ValueError(f'Mesure invalide dans {nom}')
+    for nom in fichiers_mesures():
+        fichier = os.path.basename(nom)
+        with open(nom, 'rb') as flux:
+            entete = flux.readline().decode()
+            angle = float(re.search(r'AoA:\s*([-\d.]+)', entete)[1])
+            valeurs = np.loadtxt(flux)
+        if not np.isfinite(valeurs).all():
+            raise ValueError(f'Mesure invalide dans {nom}')
 
-            if nom.endswith('_wake.dat'):
-                y, rapport, u, cd = sillage(*valeurs.T)
-                if angle != 0 or len(y) != 21:
-                    raise ValueError(f'Traversée inattendue dans {nom}')
-                sillages.append([fichier, angle, u, u * CHORD / NU, cd])
-                profils.extend([fichier, yi, vi] for yi, vi in zip(y, rapport))
-                continue
+        if fichier.endswith('_wake.dat'):
+            y, rapport, u, cd = sillage(*valeurs.T)
+            if angle != 0 or len(y) != 21:
+                raise ValueError(f'Traversée inattendue dans {nom}')
+            sillages.append([fichier, angle, u, u * CHORD / NU, cd])
+            profils.extend([fichier, yi, vi] for yi, vi in zip(y, rapport))
+            continue
 
-            if angle not in ANGLES:
-                continue
-            vitesse = float(re.search(r'Uinf:\s*([\d.]+)', entete)[1])
-            regime = REGIMES[0] if vitesse < 15 else REGIMES[1]
-            u = vitesse * (1 + blocage)
-            re_corr = u * CHORD / NU
-            alpha_i = angle * rapports[regime]
-            eff = angle - alpha_i
-            x, y, pression = valeurs.T
-            cp = pression / (0.5 * RHO * u**2)
-            cn, ca, cl, cdp, cm = forces(x, y, cp, eff)
-            cl_brut, cdp_brut = projection(cn, ca, angle)
-            essais.append([fichier, regime, angle, vitesse, u, re_corr, alpha_i, eff, cn, ca, cl_brut, cdp_brut, cl, cdp, cm, cp.min()])
-            for i in range(len(cp)):
-                prises.append([fichier, regime, angle, i, x[i] / CHORD, y[i] / CHORD, cp[i]])
+        if angle not in ANGLES:
+            continue
+        vitesse = float(re.search(r'Uinf:\s*([\d.]+)', entete)[1])
+        regime = REGIMES[0] if vitesse < 15 else REGIMES[1]
+        u = vitesse * (1 + blocage)
+        re_corr = u * CHORD / NU
+        alpha_i = angle * rapports[regime]
+        eff = angle - alpha_i
+        x, y, pression = valeurs.T
+        cp = pression / (0.5 * RHO * u**2)
+        cn, ca, cl, cdp, cm = forces(x, y, cp, eff)
+        cl_brut, cdp_brut = projection(cn, ca, angle)
+        essais.append([fichier, regime, angle, vitesse, u, re_corr, alpha_i, eff, cn, ca, cl_brut, cdp_brut, cl, cdp, cm, cp.min()])
+        for i in range(len(cp)):
+            prises.append([fichier, regime, angle, i, x[i] / CHORD, y[i] / CHORD, cp[i]])
 
     colonnes = ['fichier', 'regime', 'angle', 'vitesse', 'u', 'Re', 'induit', 'eff', 'Cn', 'Ca', 'Cl_brut', 'Cdp_brut', 'Cl', 'Cdp', 'Cm', 'Cp_min']
     essais = pd.DataFrame(essais, columns=colonnes)

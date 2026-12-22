@@ -7,10 +7,6 @@ import numpy as np
 # 1. Dimensions et propriétés de l'air
 DOSSIER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(DOSSIER, 'etape_01_approche_experimentale', 'donnees')
-# Compatibilité avec l'archive déjà déposée à l'ancien emplacement.
-ANCIENNES_DONNEES = os.path.join(DOSSIER, 'donnees')
-if not os.path.isfile(os.path.join(DATA, 'students_data.zip')) and os.path.isfile(os.path.join(ANCIENNES_DONNEES, 'students_data.zip')):
-    DATA = ANCIENNES_DONNEES
 CHORD = 0.45   # Corde (m)
 SPAN = 1.08    # Envergure physique (m)
 Z_TAPS = 0.545 # Hauteur des prises (m)

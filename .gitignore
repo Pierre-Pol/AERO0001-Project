@@ -5,7 +5,7 @@ resultats/
 graphes/
 graphiques/
 calculs_xfoil/
-donnees/
+/donnees/
 etape_01_approche_experimentale/donnees/*.zip
 etape_01_approche_experimentale/donnees/*.polar
 etape_01_approche_experimentale/donnees/xfoil_*.csv

@@ -4,7 +4,7 @@ Le projet recalcule les mesures en soufflerie et les compare à la théorie du p
 
 ## Démarrage (Windows)
 
-1. Cloner ou télécharger le dépôt, puis placer l'archive originale `students_data.zip` dans `etape_01_approche_experimentale/donnees/`. Si elle se trouve déjà dans l'ancien dossier `donnees/` à la racine, le code la lit aussi à cet emplacement. Ne pas remplacer l'archive par des résultats calculés.
+1. Cloner ou télécharger le dépôt. Les mesures brutes originales des 12 groupes sont déjà incluses dans `etape_01_approche_experimentale/donnees/group_*/` : aucune archive à télécharger, extraire ou déposer. Les 99 fichiers `.dat` sont conservés sans modification; seuls les 83 essais de pression et 12 sillages retenus sont utilisés. Les tests à 22 deg et aux incidences négatives restent exclus des analyses.
 2. Ouvrir PowerShell dans le dossier contenant `main.py` (Python 3.10 ou plus récent).
 
 ```powershell
@@ -55,7 +55,7 @@ Les quatre dernières commandes sont indépendantes des mesures brutes de souffl
 - `resultats/` : six tableaux expérimentaux et trois tableaux de convergence.
 - `graphes/` : les 29 PNG et leur manifeste d'intégrité. L'affichage suit l'ordre scientifique même si les noms d'images existants sont conservés.
 
-Ces sorties sont locales et ignorées par Git. Aucune GitHub Action n'est nécessaire.
+Ces sorties calculées sont locales et ignorées par Git; les mesures brutes sont versionnées dans le dossier expérimental. Aucune GitHub Action n'est nécessaire.
 
 ## Paramètres retenus
 

@@ -1,11 +1,10 @@
 # Lance les simulations, traite les mesures, valide les méthodes et appelle
 # graphes.py pour produire les figures. Les caches valides sont réutilisés.
 import argparse
-import os
-from outils_communs.parametres import DATA
 from etape_02_approche_theorique_numerique.c_xfoil import executable, preparer
 from etape_01_approche_experimentale.a_correction_blocage import VOLUME, BLOCAGE
 from etape_01_approche_experimentale.d_statistiques import experimentales
+from etape_01_approche_experimentale.c_coefficients_et_sillage import fichiers_mesures
 from etape_03_validation_numerique.b_convergence_xfoil_visqueux import etudier as etudier_xfoil
 from etape_03_validation_numerique.c_convergence_llt import etudier as etudier_llt
 from outils_communs.style_graphiques import afficher
@@ -19,8 +18,10 @@ def main():
     parser.add_argument('--force', action='store_true', help='Recalculer tous les résultats')
     parser.add_argument('--no-show', action='store_true', help='Enregistrer les graphes sans fenêtres')
     args = parser.parse_args()
-    if not os.path.isfile(os.path.join(DATA, 'students_data.zip')):
-        parser.error('Placer students_data.zip dans etape_01_approche_experimentale/donnees/.')
+    try:
+        fichiers_mesures()
+    except FileNotFoundError as erreur:
+        parser.error(str(erreur))
     # XFOIL doit précéder les corrections expérimentales car la LLT utilise la
     # pente de portance 2D calculée par le solveur pour chaque Reynolds.
     exe = executable(args.exe)
