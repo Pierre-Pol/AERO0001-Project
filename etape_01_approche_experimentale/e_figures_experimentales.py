@@ -6,14 +6,17 @@ from outils_communs.style_graphiques import figure, sauver, COULEURS
 
 # 1. Dispositif expérimental et incidence effective
 def dispositif(coeff, cp):
-    ax = figure('Section instrumentée du NACA 0018', 'x/c [-]', 'y/c [-]', (10, 5))
+    ax = figure('Pressure taps at z = 0.545 m', 'x/c', 'y/c', (10, 5))
     x, y = generate_naca0018()
-    ax.plot(x, y, color = 'black', label = 'Profil PS5')
+    ax.plot(x, y, color = '#006ea6', label = 'NACA0018')
     prises = cp.drop_duplicates('prise')
-    ax.scatter(prises.x, prises.y, label = '39 prises')
-    ax.scatter(0.25, 0, marker = '+', s = 130, label = 'Moment à c/4')
+    haut = prises[prises.y >= 0]
+    bas = prises[prises.y < 0]
+    ax.scatter(haut.x, haut.y, color = '#a42e38', marker = 'o', label = 'Upper taps', zorder = 3)
+    ax.scatter(bas.x, bas.y, color = '#d08000', marker = 's', label = 'Lower taps', zorder = 3)
+    ax.axvline(0.25, color = 'green', ls = ':', label = 'Quarter chord')
     ax.set_aspect('equal')
-    sauver('01_profil', 3)
+    sauver('01_profil', 2)
 
     ax = figure('Correction locale de la ligne portante', 'Incidence géométrique (deg)', 'Incidence effective (deg)')
     ax.plot([0, 20], [0, 20], 'k:', label = 'Sans correction')
