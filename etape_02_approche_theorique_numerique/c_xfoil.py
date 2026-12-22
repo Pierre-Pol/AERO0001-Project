@@ -3,6 +3,7 @@
 # Chaque tentative est mise en cache avec son exécutable, sa géométrie,
 # ses commandes et ses sorties vérifiées. Aucune polaire externe n'est lue.
 import argparse
+import json
 import os
 import re
 import shutil
@@ -66,7 +67,7 @@ def read_cp(regime, angle):
     dossier = dossier_serie(regime)
     disponibles = [(float(nom[3:-4]), nom) for nom in os.listdir(dossier) if nom.startswith('cp_') and nom.endswith('.csv')]
     if not disponibles:
-        raise FileNotFoundError(f'Pas de distribution Cp convergée pour Re = {regime}')
+        raise FileNotFoundError(f'Pas de distribution Cp lisible pour Re = {regime}. Voir les messages CPWR et les journaux XFOIL.')
     incidence, nom = min(disponibles, key=lambda a: (abs(a[0] - angle), a[0]))
     return incidence, pd.read_csv(os.path.join(dossier, nom))
 
@@ -114,11 +115,33 @@ def commandes(reynolds, points, iterations, angles=None, vacc=VACC, profils=True
     lignes.extend(['PACC', '', 'QUIT', ''])
     return '\n'.join(lignes)
 
-def lire_cp_brut(fichier, points):
-    a = np.loadtxt(fichier, skiprows=1)
-    # Sur les builds XFOIL 6.99, CPWR peut contenir x,Cp ou x,y,Cp.
-    if a.ndim != 2 or len(a) != points or a.shape[1] not in (2, 3) or not np.isfinite(a).all():
-        raise ValueError(f'Distribution Cp invalide : {fichier}')
+def lire_cp_brut(fichier, points, maillage=None):
+    # CPWR peut écrire x,Cp (Linux) ou x,y,Cp (Windows). Le binaire Windows
+    # fourni possède aussi un en-tête Alfa/Re/Xflap,Yflap et le nom du profil.
+    # Accepter ces en-têtes et la fin DOS, sans ignorer de ligne numérique.
+    with open(fichier, encoding='utf-8-sig', errors='strict') as flux:
+        texte = flux.read().rstrip(' \t\r\n\x1a')
+    lignes = []
+    for ligne in texte.splitlines():
+        ligne = ligne.strip()
+        if not ligne or ligne.startswith('#'):
+            continue
+        if not lignes:
+            if ligne.startswith('NACA 0018 PS5'):
+                continue
+            if re.match(r'Alfa\s*=.*\bRe\s*=', ligne, re.IGNORECASE):
+                continue
+            if re.fullmatch(r'x(?:[ ,\t]+y)?[ ,\t]+cp', ligne, re.IGNORECASE):
+                continue
+        lignes.append(ligne.replace(',', ' ').replace('D', 'E').replace('d', 'e'))
+    a = np.loadtxt(lignes, ndmin=2)
+    if a.shape not in ((points, 2), (points, 3)) or not np.isfinite(a).all():
+        raise ValueError(f'{a.shape} valeurs lues ; attendu : {points} lignes et 2 ou 3 colonnes finies')
+    # Vérifier l'ordre des points et la géométrie, indépendamment du format.
+    if maillage is not None:
+        coords = a[:, :-1]
+        if not np.allclose(coords, maillage[:, :coords.shape[1]], rtol=0, atol=1e-5):
+            raise ValueError('Les coordonnées de CPWR ne correspondent pas au maillage PSAV')
     return pd.DataFrame({'x': a[:, 0], 'Cp': a[:, -1]})
 
 def lire_bl_brut(fichier, points, reynolds, angle, transition):
@@ -135,7 +158,85 @@ def lire_bl_brut(fichier, points, reynolds, angle, transition):
     return table
 
 
-# 5. Une tentative indépendante, avec journal et fichiers vérifiés
+# 5. Conversion et validation des sorties brutes d'une tentative
+# Les données CPWR/DUMP ne sont utilisées que pour une incidence écrite par PACC.
+def traiter_tentative(travail, signature, reynolds, points, iterations, angles, vacc, profils, etat):
+    try:
+        maillage = np.loadtxt(os.path.join(travail, 'maillage.dat'))
+        if maillage.shape != (points, 2) or not np.isfinite(maillage).all():
+            raise ValueError('Nombre de noeuds différent de celui demandé.')
+    except (OSError, ValueError) as erreur:
+        raise RuntimeError(f'Maillage XFOIL invalide : {travail}/journal.txt') from erreur
+    nom_polaire = os.path.join(travail, 'calcul.polar')
+    if os.path.isfile(nom_polaire):
+        table = lire_brut(nom_polaire)
+    else:
+        table = pd.DataFrame(columns=COLONNES, dtype=float)
+    if not set(table.Alpha).issubset(set(angles)):
+        raise ValueError(f'Incidences inattendues : {travail}')
+    # Seules les lignes enregistrées par PACC sont convergées; les sorties
+    # CPWR et DUMP issues d'un point absent ne sont jamais réutilisées.
+    table.to_csv(os.path.join(travail, 'polaire.csv'), index=False)
+    for ligne in table.itertuples():
+        a = ligne.Alpha
+        cp = os.path.join(travail, f'cp_{a:04.1f}.dat')
+        bl = os.path.join(travail, f'bl_{a:04.1f}.dat')
+        if profils and os.path.isfile(cp):
+            try:
+                lire_cp_brut(cp, points, maillage).to_csv(cp[:-4] + '.csv', index=False)
+            except (OSError, ValueError) as erreur:
+                print(f'Cp écarté à {a:g}° : {cp} ({erreur})')
+        elif profils:
+            print(f'Cp absent à {a:g}° : {cp}')
+        if profils and reynolds and a == 0 and os.path.isfile(bl):
+            try:
+                lire_bl_brut(bl, points, reynolds, a, ligne).to_csv(bl[:-4] + '.csv', index=False)
+            except (OSError, ValueError) as erreur:
+                print(f'Cf écarté à {a:g}° : {bl} ({erreur})')
+    fichiers = [nom for nom in os.listdir(travail) if nom.endswith(('.csv', '.dat')) or nom in ('commandes.txt', 'journal.txt', 'calcul.polar')]
+    cache.enregistrer(travail, 'cache.json', signature, fichiers,
+                      {'Re': reynolds, 'points': points, 'iterations': iterations, 'vacc': vacc, 'angles': list(angles),
+                       'etat': etat, 'absents': sorted(set(angles) - set(table.Alpha))})
+    return table
+
+
+def recuperer_tentative(exe, texte, racine, travail):
+    # Les anciennes signatures ne sont autorisées que si la géométrie,
+    # le solveur, les commandes et les paramètres sont inchangés.
+    # Les anciennes polaires et fichiers PSAV doivent passer le contrôle SHA.
+    # Les profils bruts sont relus et contrôlés contre PSAV.
+    try:
+        with open(os.path.join(DOSSIER, 'outils_communs', 'compatibilite_cache.json'), encoding='utf-8') as flux:
+            ancien = json.load(flux)['xfoil']
+    except (OSError, KeyError, ValueError):
+        return None
+    fichiers = ['outils_communs/cache.py', 'outils_communs/parametres.py']
+    actuels = cache.sources(DOSSIER, fichiers)
+    identites = []
+    for suffixe in ('', '_crlf'):
+        apres = ancien['apres' + suffixe]
+        if all(actuels[nom] == apres[nom] for nom in fichiers):
+            identites.extend([ancien['avant' + suffixe], apres])
+    for sources in identites:
+        ancienne = dict(identite(exe), sources=sources)
+        cle = cache.cle({'identite': ancienne, 'commandes': texte})
+        origine = os.path.join(racine, cle)
+        manifeste = cache.lire(origine, 'cache.json', cle)
+        if not manifeste:
+            continue
+        # Même fichier de commandes, mêmes réglages et même exécutable.
+        with open(os.path.join(origine, 'commandes.txt'), encoding='ascii') as flux:
+            if flux.read() != texte:
+                continue
+        # Ne pas recopier des CSV dérivés : ils sont régénérés depuis les .dat.
+        for nom in os.listdir(origine):
+            if nom.endswith('.dat') or nom in ('commandes.txt', 'journal.txt', 'calcul.polar'):
+                shutil.copyfile(os.path.join(origine, nom), os.path.join(travail, nom))
+        return manifeste['informations']['etat']
+    return None
+
+
+# 6. Une tentative indépendante, avec journal et fichiers vérifiés
 def tentative(exe, reynolds, points, iterations, angles=None, vacc=VACC, profils=True, force=False):
     angles = tuple(float(a) for a in (grille() if angles is None else angles))
     texte = commandes(reynolds, points, iterations, angles, vacc, profils)
@@ -146,6 +247,14 @@ def tentative(exe, reynolds, points, iterations, angles=None, vacc=VACC, profils
         return dossier, pd.read_csv(os.path.join(dossier, 'polaire.csv'))
     os.makedirs(racine, exist_ok=True)
     travail = tempfile.mkdtemp(prefix='essai_', dir=racine)
+    etat_ancien = recuperer_tentative(exe, texte, racine, travail) if not force else None
+    if etat_ancien is not None:
+        print(f'Récupération des sorties XFOIL : Re={reynolds}, N={points}, ITER={iterations}, {len(angles)} angles', flush=True)
+        table = traiter_tentative(travail, signature, reynolds, points, iterations, angles, vacc, profils, etat_ancien)
+        if os.path.isdir(dossier):
+            shutil.rmtree(dossier)
+        os.replace(travail, dossier)
+        return dossier, table
     print(f'XFOIL Re={reynolds}, N={points}, ITER={iterations}, VACC={vacc}, {len(angles)} angles', flush=True)
     with open(os.path.join(travail, 'profil.dat'), 'w', encoding='ascii') as flux:
         flux.write(geometrie())
@@ -167,47 +276,14 @@ def tentative(exe, reynolds, points, iterations, angles=None, vacc=VACC, profils
         etat = 'depassement_tableau'
     if 'XFOIL' not in journal:
         raise RuntimeError(f'XFOIL non lancé : {travail}/journal.txt')
-    try:
-        maillage = np.loadtxt(os.path.join(travail, 'maillage.dat'))
-        if len(maillage) != points or not np.isfinite(maillage).all():
-            raise ValueError('Nombre de noeuds différent de celui demandé.')
-    except (OSError, ValueError) as erreur:
-        raise RuntimeError(f'Maillage XFOIL invalide : {travail}/journal.txt') from erreur
-    nom_polaire = os.path.join(travail, 'calcul.polar')
-    if os.path.isfile(nom_polaire):
-        table = lire_brut(nom_polaire)
-    else:
-        table = pd.DataFrame(columns=COLONNES, dtype=float)
-    if not set(table.Alpha).issubset(set(angles)):
-        raise ValueError(f'Incidences inattendues : {travail}')
-    # Seules les lignes enregistrées par PACC sont convergées; les sorties
-    # CPWR et DUMP issues d'un point absent ne sont jamais réutilisées.
-    table.to_csv(os.path.join(travail, 'polaire.csv'), index=False)
-    for ligne in table.itertuples():
-        a = ligne.Alpha
-        cp = os.path.join(travail, f'cp_{a:04.1f}.dat')
-        bl = os.path.join(travail, f'bl_{a:04.1f}.dat')
-        if profils and os.path.isfile(cp):
-            try:
-                lire_cp_brut(cp, points).to_csv(cp[:-4] + '.csv', index=False)
-            except ValueError:
-                print(f'Cp écarté à {a:g}° : {cp}')
-        if profils and reynolds and os.path.isfile(bl):
-            try:
-                lire_bl_brut(bl, points, reynolds, a, ligne).to_csv(bl[:-4] + '.csv', index=False)
-            except ValueError:
-                print(f'Cf écarté à {a:g}° : {bl}')
-    fichiers = [nom for nom in os.listdir(travail) if nom.endswith('.csv') or nom in ('commandes.txt', 'journal.txt', 'profil.dat', 'maillage.dat', 'calcul.polar')]
-    cache.enregistrer(travail, 'cache.json', signature, fichiers,
-                      {'Re': reynolds, 'points': points, 'iterations': iterations, 'vacc': vacc, 'angles': list(angles),
-                       'etat': etat, 'absents': sorted(set(angles) - set(table.Alpha))})
+    table = traiter_tentative(travail, signature, reynolds, points, iterations, angles, vacc, profils, etat)
     if os.path.isdir(dossier):
         shutil.rmtree(dossier)
     os.replace(travail, dossier)
     return dossier, table
 
 
-# 6. Série retenue : préserver les points convergés et récupérer les manquants
+# 7. Série retenue : préserver les points convergés et récupérer les manquants
 def serie(exe, reynolds, points=PANNEAUX_XFOIL, profils=True, force=False, lecture_seule=False):
     angles = tuple(grille())
     signature = cache.cle({'identite': identite(exe), 'Re': reynolds, 'points': points, 'angles': angles,
@@ -265,12 +341,18 @@ def serie(exe, reynolds, points=PANNEAUX_XFOIL, profils=True, force=False, lectu
     return dossier, table
 
 
-# 7. Préparation de toutes les séries utilisées dans les figures
+# 8. Préparation de toutes les séries utilisées dans les figures
 def preparer(exe, force=False, lecture_seule=False):
     dossiers = {}
     for re in (0, *REYNOLDS_XFOIL):
         profils = re in (0, 216000, 677000)
         dossiers[re], _ = serie(exe, re, profils=profils, force=force, lecture_seule=lecture_seule)
+        if profils:
+            fichiers = os.listdir(dossiers[re])
+            if not any(nom.startswith('cp_') and nom.endswith('.csv') for nom in fichiers):
+                raise RuntimeError(f'Aucun Cp lisible pour Re={re}. Consulter les erreurs CPWR ci-dessus avant de lancer les graphes.')
+            if re and 'bl_00.0.csv' not in fichiers:
+                raise RuntimeError(f'Couche limite absente à 0° pour Re={re}. Consulter les erreurs DUMP.')
     configurer(dossiers)
     return dossiers
 
