@@ -21,18 +21,18 @@ def convergence():
 
 # 2. Graphiques de validation
 def graphes(controle):
-    ax = figure('Hess-Smith à 5 deg', 'Nombre de panneaux', r'$C_l$ [-]')
+    ax = figure('Hess-Smith convergence at 5 deg', 'Number of panels', r'$C_l$ [-]')
     n, cp_portance, kj = controle
-    ax.plot(n, cp_portance, 'o-', label = 'Pressions')
+    ax.plot(n, cp_portance, 'o-', label = 'Pressure integration')
     ax.plot(n, kj, 's--', label = 'Kutta-Joukowski')
-    ax.axvline(PANNEAUX, color = 'grey', ls = ':', label = 'Choix retenu')
+    ax.axvline(PANNEAUX, color = 'grey', ls = ':', label = 'Selected mesh')
     sauver('03_convergence')
 
     angle_xf, xf = read_cp(0, 7.5)
-    ax = figure(f'Comparaison non visqueuse à {angle_xf:g} deg', 'x/c [-]', r'$C_p$ [-]')
+    ax = figure(f'Inviscid comparison at {angle_xf:g} deg', 'x/c [-]', r'$C_p$ [-]')
     p = solve_panel(panel_geometry(), angle_xf)
-    ax.plot(p['x_c'], p['cp'], '--', label = 'Hess-Smith')
-    ax.plot(xf.x, xf.Cp, label = 'XFOIL')
+    ax.plot(p['x_c'], p['cp'], '-', color = '#006ea6', label = 'Hess-Smith')
+    ax.plot(xf.x, xf.Cp, ':', color = '#d08000', linewidth = 2, label = 'XFOIL')
     ax.invert_yaxis()
     sauver('04_validation_cp')
 
