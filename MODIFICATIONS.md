@@ -1,24 +1,24 @@
 # Suivi du projet NACA 0018
 
-Le [guide de lecture](GUIDE.md) explique les méthodes et les résultats. Le [suivi antérieur](https://github.com/Pierre-Pol/AERO0001-Project/blob/156084bb166b4ef84ed422b403efa3d3214796a7/MODIFICATIONS.md) conserve les décisions initiales et les anciennes valeurs.
+Une seule version autonome des méthodes est utilisée. Les anciennes sorties calculées sont conservées dans l'historique Git, mais ne sont plus présentes ni lues dans la version active. Les mesures originales des 12 groupes sont le seul fichier de laboratoire à placer localement (`donnees/students_data.zip`).
 
-## Réalisé et vérifié
+## Démarche retenue
 
-- [x] Conserver uniquement Ncrit = 9 pour les calculs visqueux. Les autres polaires restent en réserve. Aucune simulation complémentaire de sensibilité à Ncrit n’est prévue.
-- [x] Filtrer les 87 essais sur les incidences géométriques 0, 5, 10, 15, 18 et 20 deg. Retenir 45 essais à faible Re, 38 à haut Re et 12 sillages. Exclure -10, -5 et 22 deg.
-- [x] Harmoniser volume et panneaux selon le PS5 avec -0,3537 et -0,1015. Volume de 0,026693 m3 et blocage de 0,1454 %. Reynolds moyens de 215 947 et 677 198. Conserver les références 216 000 et 677 000.
-- [x] Appliquer la LLT locale avec deux pentes, puis projeter les forces par essai. Garder les projections brutes et identifier les extrapolations à 20 deg.
-- [x] Vérifier les modes impairs de 5 à 100. Conserver 30 modes. À 10 deg, le passage de 30 à 60 modes change l'angle induit de moins de 0,00001 deg.
-- [x] Vérifier Hess-Smith de 40 à 640 panneaux et garder 320. Refaire le contrôle du Cp non visqueux.
-- [x] Retrouver les six essais du groupe 9 à blocage historique et les résultats Hess-Smith à géométrie identique. Le nouveau profil change légèrement Cl à 5 deg et 320 panneaux, de 0,630611 à 0,630294.
-- [x] Intégrer chaque sillage avant regroupement. Calculer les statistiques par prise et condition, conserver les écarts-types et appliquer le seuil graphique de 1 %.
-- [x] Lire Top_Xtr et Bot_Xtr dans les polaires brutes. Calculer Cp_min sur les pressions mesurées. Supprimer l'ancien export erroné.
-- [x] Garder le pas de Romain de 0,5 deg et les Cp disponibles pour les six cas initiaux. Conserver le pas historique de 0,25 deg des polaires générales.
-- [x] Produire et contrôler les figures et les tableaux. Conserver les Cdp négatifs et montrer la sensibilité à la projection.
+- [x] Tous les calculs XFOIL non visqueux et visqueux sont pilotés par Python à partir de notre géométrie PS5 fermée, sans importer une archive de résultats.
+- [x] En visqueux, Ncrit = 9, tous les Reynolds au même pas de 0,5 deg; 41 incidences de 0 à 20 deg. Aucun raffinement local du pas.
+- [x] Étude indépendante du nombre de noeuds XFOIL : 100, 160, 240, 320, 340, 350, 360. Le choix de 320 est un compromis; les capacités du solveur et les écarts à grande incidence doivent être signalés.
+- [x] Convergence du solveur : plafond 250, relances ciblées à 500 avec initialisation voisine et réduction de VACC jusqu'à 0 si nécessaire. Les seules lignes enregistrées dans la polaire avec PACC sont acceptées. Ne pas confondre échec numérique et décrochage.
+- [x] Les 83 essais de pression (45/38, incidences 0, 5, 10, 15, 18, 20 deg) et les 12 sillages sont exploités. Les écarts-types sont calculés après traitement individuel et conservés; les barres sont masquées sous 1 %, sauf dispersion non nulle au zéro.
+- [x] Géométrie et blocage harmonisés avec le PS5 (-0,3537). LLT locale avec une pente de portance ajustée pour chaque Reynolds sur nos propres polaires, projection individuelle. Vérification des modes impairs; 30 modes retenus et extrapolation à grande incidence signalée.
+- [x] Hess-Smith : 320 panneaux, convergence à 5 deg et comparaison avec XFOIL non visqueux sur la même géométrie. Les deux études de maillage sont distinctes.
+- [x] Comparaisons Cp à l'incidence disponible la plus proche pour toutes les incidences expérimentales retenues. Thwaites représente la séparation laminaire hypothétique, Michel uniquement avant séparation.
+- [x] Traînée négative mesurée conservée et sensibilité à l'angle signalée; ne pas en déduire le frottement expérimental. Les éventuels points XFOIL incohérents sont identifiés, sans inventer des valeurs.
+- [x] Les résultats locaux sont mis en cache et invalidés lorsque les entrées, sorties ou codes concernés changent. La modification des graphes seuls ne relance pas une simulation valide.
 
-## À traiter ensemble
+## Limites à discuter dans la présentation
 
-- [ ] Vérifier le nombre de points accepté par XFOIL visqueux et étudier la stabilité de Cl, Cd, Cm, des transitions et du frottement sur des cas choisis. Le lanceur est préparé. Aucun maillage visqueux définitif n'est validé.
-- [ ] Vérifier les journaux des points manquants à Ncrit 9. À faible Re, il manque 20, 20,5, 21, 22 et 23 deg. À haut Re, il manque 0,5, 3,5, 4 et 7,5 deg. Décider des relances, par exemple 250 puis 500 itérations, sans raffinement local du pas.
-- [ ] Tester le lanceur avec l’exécutable XFOIL pour les polaires et le maillage à Ncrit = 9.
-- [ ] Si nécessaire, convenir d'un seuil absolu de lisibilité près de zéro pour chaque grandeur.
+- Ncrit = 9 est une hypothèse, non une mesure de la turbulence; aucune étude de sensibilité Ncrit supplémentaire demandée.
+- La LLT est une approximation particulièrement près du décrochage. Les 6 incidences expérimentales ne permettent pas de fixer précisément le point de décrochage.
+- XFOIL ne prédit pas nécessairement correctement un écoulement fortement décollé, même si le solveur converge. Le seuil du maillage est une tolérance d'étude; les écarts résiduels et points absents sont rapportés dans les tableaux et journaux.
+- La dispersion des mesures ne couvre pas tous les biais possibles. Aucun seuil absolu d'affichage des écarts-types près de zéro n'a été décidé.
+- Les données brutes multi-groupes restent locales; elles ne sont pas publiées sans autorisation. L'exécutable Windows est fourni dans le dépôt, les tests de l'étude sont effectués sur XFOIL 6.99 compilé sous Linux.

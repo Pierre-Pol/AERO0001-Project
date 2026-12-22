@@ -3,8 +3,8 @@ __pycache__/
 .venv/
 resultats/
 graphiques/*.png
+graphiques/cache_*.json
 calculs_xfoil/
 donnees/*.zip
-donnees/xfoil_bl_*.csv
-donnees/xfoil_cp_*.csv
-donnees/xfoil_polar_re_*_ncrit_9.csv
+donnees/*.polar
+donnees/xfoil_*.csv

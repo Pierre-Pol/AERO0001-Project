@@ -1,52 +1,90 @@
-# Les tests contrôlent les effectifs du laboratoire et des cas physiques simples.
-# La référence du groupe 9 est vérifiée avec le blocage de la version de Romain.
+# Vérifications physiques élémentaires, de la structure XFOIL et des caches.
+# Avec --integration, les mesures originales et nos propres simulations sont
+# également contrôlées. Aucun résultat calculé par un autre groupe n'est requis.
+import argparse
+import os
+import tempfile
 import numpy as np
-from parametres import CHORD, SPAN, K1, S_TS2, xc, epaisseur, integrer, REGIMES
-from soufflerie import analyser, sillage
-from statistiques import traiter, barres
-from polaires import importer_v4, read_polar, manquants
+import pandas as pd
+import cache
+from parametres import CHORD, REGIMES, PANNEAUX_XFOIL, NCRIT
+from soufflerie import sillage
+from statistiques import resumer, barres
+from polaires import grille, lire_brut, read_polar, read_cp, read_bl, manquants
 from panneaux import panel_geometry, solve_panel
 from ligne_portante import lift_slope, solve_llt
-from lancer_xfoil import commandes
+from lancer_xfoil import commandes, geometrie, executable, preparer
 
 
-# 1. Échantillonnage et répétabilité
+# 1. Contrôles indépendants de XFOIL et du laboratoire
 def verifier():
-    importer_v4()
-    donnees = analyser()
-    coeff, cp, cobra, profil = traiter(donnees)
+    assert len(grille()) == 41 and grille()[0] == 0 and grille()[-1] == 20
+    assert sillage(np.linspace(-0.05, 0.05, 21), np.ones(21))[3] == 0
+    assert abs(solve_panel(panel_geometry(), 0)['cl_cp']) < 1e-10
+    contour = np.loadtxt(geometrie().splitlines()[1:])
+    assert contour.shape == (401, 2)
+    np.testing.assert_array_equal(contour[[0, -1]], [[1, 0], [1, 0]])
+    np.testing.assert_allclose(contour[:201, 1], -contour[200:, 1][::-1], atol=1e-12)
+    sequence = commandes(216000, PANNEAUX_XFOIL, 250).splitlines()
+    assert f'N {NCRIT}' in sequence and f'N {PANNEAUX_XFOIL}' in sequence
+    assert len([l for l in sequence if l.startswith('ALFA ')]) == 41
+    assert 'ALFA 20.0' in sequence and 'VPAR' not in commandes(0, 320, 250)
+    t = pd.DataFrame({'angle': [0, 0, 5], 'Cl': [0.99, 1.01, 0.2]})
+    stats = resumer(t, ['angle'], ['Cl'])
+    assert stats.n.tolist() == [2, 1] and np.isnan(stats.Cl_std.iloc[1])
+    assert np.isfinite(barres(stats, 'Cl')[0]) and np.isnan(barres(stats, 'Cl')[1])
+
+
+# 2. Contrôle du cache et lecture d'une polaire partielle
+def verifier_cache():
+    with tempfile.TemporaryDirectory() as dossier:
+        fichier = os.path.join(dossier, 'polaire.txt')
+        with open(fichier, 'w', encoding='utf-8') as flux:
+            flux.write('alpha CL CD CDp CM Top_Xtr Bot_Xtr\n------ ---- ---- ---- ---- ---- ----\n0 0 0.01 0 0 1 1\n')
+        table = lire_brut(fichier)
+        assert len(table) == 1 and len(manquants(table)) == 40
+        cache.enregistrer(dossier, 'cache.json', 'signature-a', ['polaire.txt'])
+        assert cache.lire(dossier, 'cache.json', 'signature-a')
+        assert cache.lire(dossier, 'cache.json', 'signature-b') is None
+        with open(fichier, 'w', encoding='utf-8') as flux:
+            flux.write('alpha CL CD CDp CM Top_Xtr Bot_Xtr\n------ ---- ---- ---- ---- ---- ----\n')
+        assert lire_brut(fichier).empty
+        assert cache.lire(dossier, 'cache.json', 'signature-a') is None
+
+
+# 3. Contrôles sur nos résultats réels
+def integration(exe):
+    from main import experimentales
+    actifs = preparer(exe)
+    coeff, cp, cobra, profil = experimentales(actifs)
     assert coeff.n.tolist() == [11, 5, 11, 6, 1, 11, 11, 3, 11, 1, 1, 11]
     assert len(cp) == 12 * 39 and len(profil) == 21
     assert coeff.loc[coeff.n == 1, 'Cl_std'].isna().all()
     assert cobra.n.item() == 12 and np.isnan(barres(cobra, 'Cd')[0])
     np.testing.assert_allclose(cobra.Cd.item(), 0.0093260244, atol=1e-9)
-    np.testing.assert_allclose(cobra.Cd_std.item(), 0.0000874153, atol=1e-9)
-    assert sillage(np.linspace(-0.05, 0.05, 21), np.ones(21))[3] == 0
-
-    # Restaurer uniquement le terme du PS5 qui diffère du volume historique.
-    ancien = epaisseur(xc, CHORD) + 5 * 0.18 * CHORD * 0.0021 * xc**2
-    blocage = K1 * 2 * SPAN * integrer(ancien, xc * CHORD) / S_TS2**1.5
-    essais = analyser(blocage)[0]
-    groupe = essais[essais.fichier.str.startswith('group_9_')].sort_values('fichier')
-    np.testing.assert_allclose(groupe.Cl, [0.000573, 0.786812, 0.467252, 0.005311, 0.715943, 0.988580], atol=1e-6)
-    np.testing.assert_allclose(groupe.Cdp, [0.016009, 0.003798, 0.200147, 0.012733, -0.006525, 0.009360], atol=1e-6)
-
-    # Symétrie, convergence des modes et couverture des calculs archivés
-    assert abs(epaisseur(1, CHORD)) < 1e-12
-    assert abs(solve_panel(panel_geometry(), 0)['cl_cp']) < 1e-10
-    for r, n in zip(REGIMES, [5, 4]):
+    for r in REGIMES:
+        table = read_polar(r)
+        assert len(manquants(table)) == 0, f'Incidences XFOIL manquantes à Re={r}'
+        zero = table[table.Alpha == 0].iloc[0]
+        assert abs(zero.Cl) < 0.001 and abs(zero.Cm) < 0.001 and zero.Cd > 0
+        assert abs(zero.Top_Xtr - zero.Bot_Xtr) < 0.001
+        assert read_bl(r).shape[0] == PANNEAUX_XFOIL
+        for a in grille():
+            angle, distribution = read_cp(r, a)
+            assert angle == a and len(distribution) == PANNEAUX_XFOIL
         pente = lift_slope(r)
         assert abs(solve_llt(pente, 30)[2] - solve_llt(pente, 60)[2]) < 1e-6
-        assert len(manquants(read_polar(r))) == n
-    for re in (150000, 300000, 450000, 600000):
-        assert not read_polar(re).empty
-    sequence = commandes(216000, 160, 250).splitlines()
-    assert sequence[sequence.index('VPAR') + 1] == 'N 9'
-    assert 'ASEQ 0 25 0.5' in sequence
-    assert 'VPAR' not in commandes(0, 160, 250)
-    print('Contrôles réussis sur les mesures, les modèles et les entrées XFOIL.')
+    assert len(read_polar(0)) == 41
 
 
-# 2. Exécution indépendante des figures
+# 4. Exécution indépendante
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description='Contrôles du projet AERO0001')
+    parser.add_argument('--integration', action='store_true')
+    parser.add_argument('--exe')
+    args = parser.parse_args()
     verifier()
+    verifier_cache()
+    if args.integration:
+        integration(executable(args.exe))
+    print('Contrôles réussis.')

@@ -1,83 +1,226 @@
-# Ce lanceur facultatif prépare des calculs indépendants des références de Romain.
-# Il conserve les commandes, les journaux et les angles réellement obtenus.
+# Lance XFOIL sur le profil PS5 fermé, conserve les seuls points acceptés
+# par le solveur et relance les lacunes sans changer le pas d'incidence.
+# Chaque tentative est mise en cache avec son exécutable, sa géométrie,
+# ses commandes et ses sorties vérifiées. Aucune polaire externe n'est lue.
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import tempfile
+from functools import lru_cache
 import numpy as np
-from parametres import DOSSIER, NCRIT
-from polaires import lire_brut, manquants
+import pandas as pd
+import cache
+import polaires
+from parametres import (DOSSIER, CALCULS_XFOIL, PANNEAUX_XFOIL, REYNOLDS_XFOIL,
+                        NCRIT, VACC, ITER_XFOIL, ITER_RELANCE, PAS_XFOIL, epaisseur)
 
 
-# 1. Commandes du solveur pour une polaire ou une incidence isolée
-def commandes(reynolds, points, iterations, angle=None):
-    lignes = ['PLOP', 'G', '', 'NACA 0018', 'PPAR', f'N {points}', '', '', 'PANE', 'OPER']
+# 1. Exécutable et géométrie commune à Hess-Smith
+def executable(chemin=None):
+    local = os.path.join(DOSSIER, 'XFOIL', 'xfoil.exe')
+    choix = chemin or os.environ.get('XFOIL_EXE') or (local if os.name == 'nt' and os.path.isfile(local) else 'xfoil')
+    exe = shutil.which(choix)
+    if not exe:
+        raise FileNotFoundError('XFOIL absent : utiliser --exe CHEMIN ou définir XFOIL_EXE.')
+    return os.path.abspath(exe)
+
+def geometrie():
+    beta = np.linspace(0, np.pi, 201)
+    x = (1 - np.cos(beta)) / 2
+    y = epaisseur(x, 1.0)
+    y[[0, -1]] = 0
+    contour = np.column_stack([np.r_[x[::-1], x[1:]], np.r_[y[::-1], -y[1:]]])
+    return 'NACA 0018 PS5 bord de fuite ferme\n' + '\n'.join(f'{a:.12f} {b:.12f}' for a, b in contour) + '\n'
+
+@lru_cache(maxsize=None)
+def identite(exe):
+    # Le fichier est immuable durant un lancement; un nouveau lancement le relit.
+    return {'exe': cache.empreinte(exe), 'geometrie': cache.cle(geometrie()),
+            'sources': cache.sources(DOSSIER, ['lancer_xfoil.py', 'polaires.py', 'cache.py'])}
+
+
+# 2. Commandes ALFA successives : une ligne par incidence, même pas de 0,5 degré
+def commandes(reynolds, points, iterations, angles=None, vacc=VACC, profils=True):
+    angles = polaires.grille() if angles is None else angles
+    lignes = ['PLOP', 'G', '', 'LOAD profil.dat', 'PPAR', f'N {points}', '', '', 'PANE', 'PSAV maillage.dat', 'OPER']
     if reynolds:
-        lignes.extend([f'VISC {reynolds}', 'VPAR', f'N {NCRIT}', ''])
+        lignes.extend([f'VISC {reynolds}', 'MACH 0', 'VPAR', f'N {NCRIT}', f'VACC {vacc}', ''])
     lignes.extend([f'ITER {iterations}', 'PACC', 'calcul.polar', ''])
-    if angle is None:
-        lignes.append('ASEQ 0 25 0.5')
-    else:
-        lignes.extend([f'ALFA {angle}', 'CPWR pression.dat'])
-        if reynolds:
-            lignes.append('DUMP couche.dat')
+    for angle in angles:
+        lignes.append(f'ALFA {angle:.1f}')
+        if profils:
+            lignes.append(f'CPWR cp_{angle:04.1f}.dat')
+            if reynolds and angle == 0:
+                lignes.append(f'DUMP bl_{angle:04.1f}.dat')
     lignes.extend(['PACC', '', 'QUIT', ''])
     return '\n'.join(lignes)
 
+def lire_cp_brut(fichier, points):
+    a = np.loadtxt(fichier, skiprows=1)
+    # Sur les builds XFOIL 6.99, CPWR peut contenir x,Cp ou x,y,Cp.
+    if a.ndim != 2 or len(a) != points or a.shape[1] not in (2, 3) or not np.isfinite(a).all():
+        raise ValueError(f'Distribution Cp invalide : {fichier}')
+    return pd.DataFrame({'x': a[:, 0], 'Cp': a[:, -1]})
 
-# 2. Un dossier par tentative pour ne jamais écraser les résultats d'origine
-def calcul(exe, re, points, iterations, angle=None):
-    racine = os.path.join(DOSSIER, 'calculs_xfoil')
-    os.makedirs(racine, exist_ok=True)
-    dossier = tempfile.mkdtemp(prefix=f'Re{re}_N{NCRIT}_{points}pts_{iterations}it_', dir=racine)
-    texte = commandes(re, points, iterations, angle)
-    with open(os.path.join(dossier, 'commandes.txt'), 'w', encoding='ascii') as fichier:
-        fichier.write(texte)
-    print(dossier)
-    with open(os.path.join(dossier, 'journal.txt'), 'w') as journal:
-        try:
-            execution = subprocess.run([exe], cwd=dossier, input=texte, text=True, stdout=journal, stderr=subprocess.STDOUT, timeout=180)
-        except subprocess.TimeoutExpired:
-            print('Délai dépassé. Consulter le journal.')
-            return None
-    if execution.returncode:
-        print(f'Code de sortie {execution.returncode}. Consulter le journal.')
-    try:
-        table = lire_brut(os.path.join(dossier, 'calcul.polar'))
-    except (OSError, ValueError) as erreur:
-        print(erreur)
-        return None
-    table.to_csv(os.path.join(dossier, 'polaire.csv'), index=False)
-    if angle is None:
-        print('Angles absents (deg)', manquants(table))
-    elif not np.isclose(table.Alpha, angle, atol=0.00051).any():
-        print('Incidence demandée absente. Écarter les sorties Cp et couche limite.')
-        return None
+def lire_bl_brut(fichier, points, reynolds, angle, transition):
+    with open(fichier, encoding='utf-8', errors='replace') as flux:
+        brut = [ligne.split()[:8] for ligne in list(flux)[1:] if len(ligne.split()) >= 8]
+    a = np.array(brut, dtype=float)[:points]
+    if a.shape != (points, 8) or not np.isfinite(a).all():
+        raise ValueError(f'Couche limite invalide : {fichier}')
+    bord = a[:, 1].argmin()
+    table = pd.DataFrame(a[:, 1:], columns=['x', 'y', 'Ue_Uinf', 'Dstar', 'Theta', 'Cf', 'H'])
+    table['side'] = np.where(np.arange(points) <= bord, 'upper', 'lower')
+    table['Xtr'] = np.where(table.side == 'upper', transition.Top_Xtr, transition.Bot_Xtr)
+    table['Re'], table['Alpha'] = reynolds, angle
     return table
 
 
-# 3. Études séparées, à lancer explicitement
+# 3. Une tentative indépendante, avec journal et fichiers vérifiés
+def tentative(exe, reynolds, points, iterations, angles=None, vacc=VACC, profils=True, force=False):
+    angles = tuple(float(a) for a in (polaires.grille() if angles is None else angles))
+    texte = commandes(reynolds, points, iterations, angles, vacc, profils)
+    signature = cache.cle({'identite': identite(exe), 'commandes': texte})
+    racine = os.path.join(CALCULS_XFOIL, 'tentatives')
+    dossier = os.path.join(racine, signature)
+    if not force and cache.lire(dossier, 'cache.json', signature):
+        return dossier, pd.read_csv(os.path.join(dossier, 'polaire.csv'))
+    os.makedirs(racine, exist_ok=True)
+    travail = tempfile.mkdtemp(prefix='essai_', dir=racine)
+    print(f'XFOIL Re={reynolds}, N={points}, ITER={iterations}, VACC={vacc}, {len(angles)} angles', flush=True)
+    with open(os.path.join(travail, 'profil.dat'), 'w', encoding='ascii') as flux:
+        flux.write(geometrie())
+    with open(os.path.join(travail, 'commandes.txt'), 'w', encoding='ascii') as flux:
+        flux.write(texte)
+    etat = 'termine'
+    with open(os.path.join(travail, 'journal.txt'), 'w', encoding='utf-8') as journal:
+        try:
+            execution = subprocess.run([exe], cwd=travail, input=texte, text=True, stdout=journal,
+                                       stderr=subprocess.STDOUT, timeout=90 if len(angles) > 3 else 30,
+                                       env=dict(os.environ, GFORTRAN_UNBUFFERED_ALL='1'))
+            if execution.returncode:
+                etat = f'sortie_{execution.returncode}'
+        except subprocess.TimeoutExpired:
+            etat = 'delai_depasse'
+    with open(os.path.join(travail, 'journal.txt'), encoding='utf-8', errors='replace') as flux:
+        journal = flux.read()
+    if 'BL array overflow' in journal:
+        etat = 'depassement_tableau'
+    if 'XFOIL' not in journal:
+        raise RuntimeError(f'XFOIL non lancé : {travail}/journal.txt')
+    try:
+        maillage = np.loadtxt(os.path.join(travail, 'maillage.dat'))
+        if len(maillage) != points or not np.isfinite(maillage).all():
+            raise ValueError('Nombre de noeuds différent de celui demandé.')
+    except (OSError, ValueError) as erreur:
+        raise RuntimeError(f'Maillage XFOIL invalide : {travail}/journal.txt') from erreur
+    nom_polaire = os.path.join(travail, 'calcul.polar')
+    if os.path.isfile(nom_polaire):
+        table = polaires.lire_brut(nom_polaire)
+    else:
+        table = pd.DataFrame(columns=polaires.COLONNES, dtype=float)
+    if not set(table.Alpha).issubset(set(angles)):
+        raise ValueError(f'Incidences inattendues : {travail}')
+    # Seules les lignes enregistrées par PACC sont convergées; les sorties
+    # CPWR et DUMP issues d'un point absent ne sont jamais réutilisées.
+    table.to_csv(os.path.join(travail, 'polaire.csv'), index=False)
+    for ligne in table.itertuples():
+        a = ligne.Alpha
+        cp = os.path.join(travail, f'cp_{a:04.1f}.dat')
+        bl = os.path.join(travail, f'bl_{a:04.1f}.dat')
+        if profils and os.path.isfile(cp):
+            try:
+                lire_cp_brut(cp, points).to_csv(cp[:-4] + '.csv', index=False)
+            except ValueError:
+                print(f'Cp écarté à {a:g}° : {cp}')
+        if profils and reynolds and os.path.isfile(bl):
+            try:
+                lire_bl_brut(bl, points, reynolds, a, ligne).to_csv(bl[:-4] + '.csv', index=False)
+            except ValueError:
+                print(f'Cf écarté à {a:g}° : {bl}')
+    fichiers = [nom for nom in os.listdir(travail) if nom.endswith('.csv') or nom in ('commandes.txt', 'journal.txt', 'profil.dat', 'maillage.dat', 'calcul.polar')]
+    cache.enregistrer(travail, 'cache.json', signature, fichiers,
+                      {'Re': reynolds, 'points': points, 'iterations': iterations, 'vacc': vacc, 'angles': list(angles),
+                       'etat': etat, 'absents': sorted(set(angles) - set(table.Alpha))})
+    if os.path.isdir(dossier):
+        shutil.rmtree(dossier)
+    os.replace(travail, dossier)
+    return dossier, table
+
+
+# 4. Série retenue : préserver les points convergés et récupérer les manquants
+def serie(exe, reynolds, points=PANNEAUX_XFOIL, profils=True, force=False):
+    angles = tuple(polaires.grille())
+    signature = cache.cle({'identite': identite(exe), 'Re': reynolds, 'points': points, 'angles': angles,
+                           'Ncrit': NCRIT, 'vacc': VACC, 'iterations': [ITER_XFOIL, ITER_RELANCE], 'profils': profils})
+    racine = os.path.join(CALCULS_XFOIL, 'series')
+    dossier = os.path.join(racine, signature)
+    if not force and cache.lire(dossier, 'cache.json', signature):
+        print(f'Série XFOIL en cache : Re={reynolds}, N={points}')
+        return dossier, pd.read_csv(os.path.join(dossier, 'polaire.csv'))
+    os.makedirs(racine, exist_ok=True)
+    travail = tempfile.mkdtemp(prefix='serie_', dir=racine)
+    base, table = tentative(exe, reynolds, points, ITER_XFOIL, angles, VACC, profils, force)
+    tables = [table.assign(iterations_max=ITER_XFOIL, vacc=VACC, tentative=os.path.basename(base))]
+    acquis = {float(a): base for a in table.Alpha}
+    for angle in angles:
+        if angle in acquis or not reynolds:
+            continue
+        # Un démarrage depuis une incidence voisine garde le pas de 0,5°.
+        voisins = sorted(acquis, key=lambda a: abs(a - angle))
+        voisin = voisins[0] if voisins and abs(voisins[0] - angle) == PAS_XFOIL else None
+        sequence = (voisin, angle) if voisin is not None else (angle,)
+        essais = list(dict.fromkeys([(VACC, sequence), (0.0, sequence), (0.0, (angle,))]))
+        for vacc, chemin in essais:
+            essai, nouveaux = tentative(exe, reynolds, points, ITER_RELANCE, chemin, vacc, profils, force)
+            if angle in nouveaux.Alpha.values:
+                ligne = nouveaux[nouveaux.Alpha == angle].assign(iterations_max=ITER_RELANCE, vacc=vacc, tentative=os.path.basename(essai))
+                tables.append(ligne)
+                acquis[angle] = essai
+                break
+    table = pd.concat(tables, ignore_index=True).sort_values('Alpha')
+    if table.empty:
+        raise RuntimeError(f'Aucun point accepté pour Re={reynolds}, N={points}; voir les journaux XFOIL.')
+    table.to_csv(os.path.join(travail, 'polaire.csv'), index=False)
+    for angle, source in acquis.items():
+        for prefixe in ('cp', 'bl'):
+            nom = f'{prefixe}_{angle:04.1f}.csv'
+            if os.path.isfile(os.path.join(source, nom)):
+                shutil.copyfile(os.path.join(source, nom), os.path.join(travail, nom))
+    diagnostic = pd.DataFrame({'Alpha': angles}).merge(table, on='Alpha', how='left')
+    diagnostic['etat'] = np.where(diagnostic.Cl.isna(), 'absent', 'converge')
+    if reynolds:
+        douteux = ((diagnostic.Cd <= 0) | (diagnostic.Cdp > diagnostic.Cd) |
+                   ~diagnostic.Top_Xtr.between(0, 1) | ~diagnostic.Bot_Xtr.between(0, 1)) & diagnostic.Cl.notna()
+        diagnostic.loc[douteux, 'etat'] = 'coherence_a_verifier'
+    diagnostic.to_csv(os.path.join(travail, 'diagnostic.csv'), index=False)
+    cache.enregistrer(travail, 'cache.json', signature, os.listdir(travail),
+                      {'Re': reynolds, 'points': points, 'source_initiale': os.path.basename(base),
+                       'absents': polaires.manquants(table).tolist()})
+    if os.path.isdir(dossier):
+        shutil.rmtree(dossier)
+    os.replace(travail, dossier)
+    print(f'Re={reynolds}, N={points} : {len(table)}/{len(angles)} acceptés; absents {polaires.manquants(table).tolist()}')
+    return dossier, table
+
+
+# 5. Préparation de toutes les séries utilisées dans les figures
+def preparer(exe, force=False):
+    dossiers = {}
+    for re in (0, *REYNOLDS_XFOIL):
+        profils = re in (0, 216000, 677000)
+        dossiers[re], _ = serie(exe, re, profils=profils, force=force)
+    polaires.configurer(dossiers)
+    return dossiers
+
 def main():
-    parser = argparse.ArgumentParser(description='Calculs XFOIL facultatifs pour le NACA 0018')
-    parser.add_argument('mode', choices=['polaire', 'maillage'])
-    parser.add_argument('--exe', default=os.path.join(DOSSIER, 'XFOIL', 'xfoil.exe'))
-    parser.add_argument('--re', type=int, default=216000)
-    parser.add_argument('--points', type=int, nargs='+', default=[160])
-    parser.add_argument('--iterations', type=int, default=250)
-    parser.add_argument('--angle', type=float)
+    parser = argparse.ArgumentParser(description='Simulations XFOIL indépendantes avec cache')
+    parser.add_argument('--exe')
+    parser.add_argument('--force', action='store_true')
     args = parser.parse_args()
-    exe = shutil.which(args.exe)
-    if not exe:
-        parser.error('Indiquer le chemin du solveur avec --exe.')
-    exe = os.path.abspath(exe)
-    if args.mode == 'maillage' and (args.angle is None or len(args.points) < 2):
-        parser.error('Choisir une incidence et au moins deux nombres de points.')
-    for points in args.points:
-        table = calcul(exe, args.re, points, args.iterations, args.angle)
-        if table is not None and args.angle is not None:
-            print(f'{points} points demandés')
-            print(table.to_string(index=False))
+    preparer(executable(args.exe), args.force)
 
 if __name__ == '__main__':
     main()

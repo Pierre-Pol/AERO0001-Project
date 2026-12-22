@@ -21,7 +21,15 @@ NU = 1.81e-5 / RHO        # Viscosité cinématique (m2/s)
 # 2. Conditions retenues
 REGIMES = ('2.16e5', '6.77e5')
 ANGLES = (0, 5, 10, 15, 18, 20)
-PANNEAUX = 320
+PANNEAUX = 320       # Hess-Smith
+PANNEAUX_XFOIL = 320 # Maillage visqueux validé séparément
+REYNOLDS_XFOIL = (150000, 216000, 300000, 450000, 600000, 677000)
+PAS_XFOIL = 0.5
+ALPHA_MAX_XFOIL = 20.0
+ITER_XFOIL = 250
+ITER_RELANCE = 500
+VACC = 0.01
+CALCULS_XFOIL = os.path.join(DOSSIER, 'calculs_xfoil')
 MODES = 30
 NCRIT = 9 # Hypothèse de transition commune aux calculs visqueux
 SEUIL = 0.01

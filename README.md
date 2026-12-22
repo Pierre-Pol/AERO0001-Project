@@ -1,12 +1,11 @@
 # AERO0001 | Aérodynamique du NACA 0018
 
-Le projet compare les efforts de section mesurés en soufflerie aux prédictions 2D. Pour suivre le raisonnement physique et préparer les slides, lire [le guide](GUIDE.md). Les décisions et contrôles sont dans [le suivi](MODIFICATIONS.md).
+Le projet recalcule les mesures en soufflerie et les compare à la théorie du profil mince, Hess-Smith, XFOIL et aux méthodes de Thwaites et Michel. Les simulations XFOIL sont générées par ce dépôt avec la même géométrie PS5 que Hess-Smith. **Aucune polaire, distribution de pression ou sortie calculée par un autre groupe n'est requise.**
 
-## Démarrage sous Windows
+## Démarrage (Windows)
 
-Extraire l'archive privée en entier. Elle contient les données nécessaires et les figures déjà calculées. Avec la version GitHub, déposer dans `donnees` les fichiers originaux `students_data.zip` et `AERO0001_Final_v4(1).zip` ou `AERO0001_Final_v4.zip`. Les fichiers privés restent locaux. Le programme extrait uniquement les CSV de référence de Romain qui manquent.
-
-Ouvrir PowerShell dans le dossier contenant `main.py`. Avec Python 3.10 ou plus récent, lancer
+1. Cloner ou télécharger ce dépôt. Placer l'archive **originale** `students_data.zip` dans `donnees/`. Elle contient les mesures brutes de tous les groupes et reste locale, puisque le dépôt est public. Ne pas la remplacer par une archive de résultats calculés.
+2. Ouvrir PowerShell dans le dossier contenant `main.py` (Python 3.10 ou plus récent).
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -14,21 +13,35 @@ python tests.py
 python main.py
 ```
 
-Le calcul principal fonctionne sans exécutable XFOIL. Il produit six CSV dans `resultats` et 27 PNG à 300 dpi dans `graphiques`. Les anciennes figures `10_ncrit_*.png` éventuellement présentes sur le disque ne sont plus produites. Sept graphiques représentatifs restent ouverts avec une interface Matplotlib interactive. Fermer les fenêtres pour terminer. La sélection est dans `sauver()`. Les autres PNG sont disponibles dans le même dossier. Les résultats générés portant les mêmes noms sont remplacés à chaque exécution.
+Le programme utilise `XFOIL/xfoil.exe` fourni dans le dépôt. On peut aussi indiquer un autre exécutable avec `--exe "C:\XFOIL\xfoil.exe"`, ou définir `XFOIL_EXE`. Sous Linux, utiliser un exécutable XFOIL 6.99 compatible avec le mode sans affichage (option `--exe` ou commande `xfoil` dans le PATH). Les calculs ont été testés avec XFOIL 6.99 compilé sous Linux; la version Windows fournie utilise le même protocole de commandes mais n'a pas été exécutée durant ce test.
 
-## Calculs XFOIL facultatifs
+## Relancer sans refaire les calculs
 
-Le lanceur Python utilise un exécutable XFOIL externe. Dans la copie GitHub Windows, il recherche par défaut `XFOIL/xfoil.exe`. Dans le dossier privé, indiquer son emplacement avec `--exe`. Exemple de préparation de l'étude, à utiliser après choix des cas
+Un premier lancement produit les simulations, les corrections, les statistiques, les contrôles et les figures. Un second lancement réutilise automatiquement les résultats : le cache vérifie les empreintes des fichiers, de l'exécutable, des paramètres, de la géométrie, des données brutes et des codes concernés. Modifier une figure ne relance pas XFOIL. Modifier la géométrie, les paramètres XFOIL ou l'exécutable déclenche de nouvelles simulations pour les configurations concernées. Les résultats d'une tentative incomplète sont conservés avec le diagnostic; les points absents ne sont pas inventés.
 
 ```powershell
-python lancer_xfoil.py maillage --exe "C:\XFOIL\xfoil.exe" --re 216000 --angle 5 --points 100 160 240
-python lancer_xfoil.py polaire --exe "C:\XFOIL\xfoil.exe" --re 677000 --iterations 250
+python main.py --no-show       # Sans fenêtres, mêmes sorties PNG
+python main.py --force         # Recalcul volontaire de toutes les étapes
+python tests.py --integration  # Contrôles sur nos résultats et les données du laboratoire
 ```
 
-Le mode `polaire` accepte aussi `--angle` pour un point isolé, `--re 0` pour le calcul non visqueux et `--iterations 500` pour un essai complémentaire. Tous les calculs visqueux utilisent Ncrit = 9, comme dans la version v4 de Romain. Le pas de balayage reste de 0,5 deg.
+Pour réutiliser seulement les simulations ou l'étude de convergence :
 
-Chaque tentative crée son propre dossier dans `calculs_xfoil`. Contrôler le journal, le nombre de points accepté et la polaire avant utilisation. Le programme conserve les références originales. Les commandes du solveur restent à tester avec l'exécutable local.
+```powershell
+python lancer_xfoil.py
+python xfoil_convergence_viscous.py
+```
 
-## Origine des données
+Ces deux commandes ne nécessitent aucune donnée expérimentale. Le cache local `calculs_xfoil/` contient les tentatives (commandes, journaux, polaires, profils), les séries retenues, les détails des relances et les diagnostics. Il n'est pas versionné. `resultats/` contient les six tableaux expérimentaux et les trois tableaux de convergence. `graphiques/` contient les 30 PNG et les manifestes d'intégrité; les figures principales s'ouvrent directement à partir de ces PNG lors d'un lancement. Fermer les fenêtres pour terminer. Si les caches sont supprimés, le programme recalcule tout. Il n'exécute pas de workflow GitHub Actions.
 
-Les calculs reprennent la version v4 de Romain, la formulation PS5 et les décisions du groupe. Les polaires aux deux Reynolds expérimentaux, les distributions de pression et les frottements proviennent de v4. Pour la figure 10, les quatre Reynolds supplémentaires utilisent les polaires brutes du dépôt initial à Ncrit = 9. Les autres valeurs de Ncrit sont conservées en réserve et ne sont requises ni par le programme ni par les tests.
+## Paramètres retenus
+
+- NACA 0018, bord de fuite fermé (coefficient -0,3537 du PS5).
+- Hess-Smith : 320 panneaux. LLT : 30 modes impairs.
+- XFOIL : 320 noeuds, Ncrit = 9 en visqueux, six Reynolds, alpha de 0 à 20 degrés par 0,5 degré (41 conditions). Le Reynolds est nul pour le calcul non visqueux; pas de Ncrit dans ce cas. Le maillage XFOIL non visqueux utilise aussi 320 noeuds par cohérence de discrétisation.
+- 250 itérations maximum, récupération ciblée à 500 sans réduire le pas; si nécessaire `VACC=0` (paramètre de résolution numérique, ne modifie pas les équations physiques). Les lignes de la polaire acceptées par XFOIL sont seules utilisées. Une absence n'est pas assimilée à du décrochage.
+- Les résultats visqueux proches du décrochage et la traînée expérimentale de pression doivent être interprétés avec prudence.
+
+Le [guide](GUIDE.md) explique la structure, les figures et la physique. Le [suivi des modifications](MODIFICATIONS.md) résume les décisions et les limites de validation.
+
+Les [résultats de convergence vérifiés](CONVERGENCE_XFOIL.md) détaillent le compromis retenu et les points nécessitant une discussion physique.

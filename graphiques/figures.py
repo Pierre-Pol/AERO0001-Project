@@ -2,10 +2,9 @@
 # sont interrompues aux angles absents et les points expérimentaux restent distincts.
 import os
 import numpy as np
-import pandas as pd
 import matplotlib.pyplot as plt
-from parametres import REGIMES, CHORD, DATA, NCRIT, ANGLES, PANNEAUX
-from polaires import read_polar, read_cp
+from parametres import REGIMES, CHORD, NCRIT, ANGLES, PANNEAUX
+from polaires import read_polar, read_cp, read_bl, grille
 from panneaux import panel_geometry, solve_panel, generate_naca0018
 from couche_limite import thwaites, negative_regions
 from statistiques import barres
@@ -28,13 +27,11 @@ def sauver(nom, colonnes=2):
     plt.tight_layout()
     dossier = os.path.dirname(os.path.abspath(__file__))
     plt.savefig(os.path.join(dossier, nom + '.png'), dpi = 300, bbox_inches = 'tight')
-    if not nom.startswith(('03_', '05_cp_2.16e5_20', '06_Cl', '06_Cdp', '07_frottement', '08_sillage', '09_finesse')):
-        plt.close()
+    plt.close()
 
 def courbe(r):
-    pas = 0.5 if r in REGIMES else 0.25
     table = read_polar(r).set_index('Alpha')
-    return table.reindex(np.arange(0, 25.001, pas)).reset_index()
+    return table.reindex(grille()).reset_index()
 
 def mesures(ax, table, x, y, couleur, marque, nom):
     ax.plot(table[x], table[y], marque, color=couleur, label=nom, ms=7, zorder=5)
@@ -68,9 +65,9 @@ def dispositif(coeff, cp, controle):
     ax.axvline(PANNEAUX, color='grey', ls=':', label='Choix retenu')
     sauver('03_convergence')
 
-    ax = figure('Comparaison non visqueuse à 7,42 deg', 'x/c', 'Cp')
-    p = solve_panel(panel_geometry(), 7.42)
-    xf = pd.read_csv(os.path.join(DATA, 'xfoil_cp_inviscid_alfa_7.42.csv'))
+    angle_xf, xf = read_cp(0, 7.5)
+    ax = figure(f'Comparaison non visqueuse à {angle_xf:g} deg', 'x/c', 'Cp')
+    p = solve_panel(panel_geometry(), angle_xf)
     ax.plot(p['x_c'], p['cp'], '--', label='Hess-Smith')
     ax.plot(xf.x, xf.Cp, label='XFOIL')
     ax.invert_yaxis()
@@ -88,11 +85,11 @@ def pressions(coeff, cp):
             if angle == 20:
                 titre += ' (LLT extrapolée)'
             ax = figure(titre, 'x/c', 'Cp', (10, 7))
-            # Les six comparaisons de Romain utilisent les fichiers Cp validés.
-            # Aux autres angles, Hess-Smith se calcule directement à l'angle effectif.
+            # Les Cp proviennent de la simulation propre la plus proche sur la grille.
             calcul = eff
-            if angle in (0, 10, 20):
-                calcul, xf = read_cp(r, eff)
+            xf_angle, xf = read_cp(r, eff)
+            if abs(xf_angle - eff) <= 0.250001:
+                calcul = xf_angle
                 ax.plot(xf.x, xf.Cp, label=f'XFOIL visqueux {calcul:g} deg')
                 bord = int(xf.x.argmin())
                 for face, cle in [(xf.iloc[:bord + 1], 'Top_Xtr'), (xf.iloc[bord:], 'Bot_Xtr')]:
@@ -145,7 +142,7 @@ def couche():
             valeurs = [(sep, tr) for a in angles for cote, sep, tr in thwaites(a, float(r)) if cote == face]
             sep, tr = np.array(valeurs).T
             if r == REGIMES[0]:
-                ax.plot(angles, sep, 'k--', label='Séparation de Thwaites')
+                ax.plot(angles, sep, 'k--', label='Séparation si laminaire (Thwaites)')
             if np.isfinite(tr).any():
                 ax.plot(angles, tr, '^', color=couleur, label=f'Michel {r}')
             print(f'{nom}, Re = {r}, transitions attachées selon Michel = {np.isfinite(tr).sum()}/{len(angles)}')
@@ -157,7 +154,7 @@ def couche():
     ax = figure("Frottement à 0 deg sur l'extrados", 'x/c', 'Cf', (10, 7))
     ax.axhline(0, ls=':', color='0.3')
     for r, couleur in zip(REGIMES, COULEURS):
-        table = pd.read_csv(os.path.join(DATA, f'xfoil_bl_re_{r}_ncrit_{NCRIT}_alfa_0.csv'))
+        table = read_bl(r, 0)
         haut = table[table.side == 'upper'].sort_values('x')
         x, cf = haut.x.to_numpy(), haut.Cf.to_numpy()
         if len(x) < 30 or not np.isfinite(cf).all() or not np.allclose(haut.Re, float(r)) or not np.allclose(haut.Alpha, 0):
@@ -182,7 +179,11 @@ def trainee(cobra, profil):
     ax = figure('Traînée de section à haut Reynolds', 'Incidence 2D (deg)', 'Cd', (10, 7))
     ax.plot(xf.Alpha, xf.Cd, label='Totale XFOIL')
     ax.plot(xf.Alpha, xf.Cdp, '--', label='Pression XFOIL')
-    ax.plot(xf.Alpha, xf.Cd - xf.Cdp, ':', label='Frottement XFOIL')
+    frottement = (xf.Cd - xf.Cdp).where(xf.Cd >= xf.Cdp)
+    ax.plot(xf.Alpha, frottement, ':', label='Frottement estimé (Cd-Cdp)')
+    incoherents = xf.Cdp > xf.Cd
+    if incoherents.any():
+        ax.plot(xf.Alpha[incoherents], xf.Cdp[incoherents], 'rx', label='Décomposition incohérente')
     mesures(ax, cobra, 'angle', 'Cd', 'green', '*', f'Cobra, Re = {cobra.Re.item():.0f}')
     sauver('08_trainee')
 
@@ -209,3 +210,22 @@ def performances():
         xf = courbe(r)
         ax.plot(xf.Alpha, xf.Cl, label=f'Re = {r}')
     sauver('10_reynolds', 3)
+
+
+# 8. Inventaire des figures et affichage sans refaire les calculs
+def noms_figures():
+    noms = ['01_profil', '02_incidence', '03_convergence', '04_validation_cp']
+    noms += [f'05_cp_{r}_{angle:02d}' for r in REGIMES for angle in ANGLES]
+    noms += ['06_Cl', '06_Cm', '06_Cdp', '07_upper', '07_lower', '07_frottement', '08_sillage',
+             '08_trainee', '09_finesse', '09_polaire', '10_reynolds']
+    return [nom + '.png' for nom in noms]
+
+def afficher(noms):
+    dossier = os.path.dirname(os.path.abspath(__file__))
+    for nom in noms:
+        fig, ax = plt.subplots(figsize=(10, 7))
+        ax.imshow(plt.imread(os.path.join(dossier, nom)))
+        ax.axis('off')
+        fig.subplots_adjust(left=0, right=1, top=1, bottom=0)
+        fig.canvas.manager.set_window_title(nom)
+    plt.show()

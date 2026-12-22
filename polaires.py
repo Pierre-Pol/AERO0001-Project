@@ -1,29 +1,14 @@
-# Les polaires donnent les coefficients intégrés et les positions de transition.
-# Les distributions de pression sont lues séparément à leur incidence réelle.
-import glob
+# Lecture uniquement de nos polaires, profils de pression et de couche limite.
+# Les dossiers actifs sont sélectionnés par le lanceur selon leurs empreintes.
 import os
-import zipfile
 import numpy as np
 import pandas as pd
-from parametres import DATA, REGIMES, NCRIT
+from parametres import PAS_XFOIL, ALPHA_MAX_XFOIL
 
 
-# 1. Import des résultats de Romain si le dossier provient de GitHub
-def importer_v4():
-    for nom in sorted(glob.glob(os.path.join(DATA, 'AERO0001_Final_v4*.zip'))):
-        with zipfile.ZipFile(nom) as archive:
-            for chemin in archive.namelist():
-                if '/data/xfoil_exp_match/' in chemin and chemin.endswith('.csv'):
-                    if '_ncrit_' in chemin and f'_ncrit_{NCRIT}.' not in chemin and f'_ncrit_{NCRIT}_' not in chemin:
-                        continue
-                    cible = os.path.join(DATA, os.path.basename(chemin))
-                    if not os.path.exists(cible):
-                        with open(cible, 'wb') as fichier:
-                            fichier.write(archive.read(chemin))
-
-
-# 2. Lecture des sorties brutes XFOIL sans confondre transition et Cp minimal
+# 1. Lecture des fichiers bruts écrits par XFOIL
 COLONNES = ['Alpha', 'Cl', 'Cd', 'Cdp', 'Cm', 'Top_Xtr', 'Bot_Xtr']
+SERIES = {}
 
 def lire_brut(nom):
     lignes = []
@@ -37,32 +22,43 @@ def lire_brut(nom):
                 if len(champs) < 7:
                     raise ValueError(f'Ligne incomplète dans {nom}')
                 lignes.append([float(valeur) for valeur in champs[:7]])
-    if not lignes:
-        raise ValueError(f'Polaire vide ou en-tête inconnu dans {nom}')
-    return pd.DataFrame(lignes, columns=COLONNES).sort_values('Alpha')
-
-def read_polar(regime):
-    if regime in REGIMES:
-        nom = os.path.join(DATA, f'xfoil_polar_re_{regime}_ncrit_{NCRIT}.csv')
-        if not os.path.isfile(nom):
-            raise FileNotFoundError(f'{nom} absent. Placer aussi le ZIP de Romain dans donnees.')
-        table = pd.read_csv(nom)[COLONNES].sort_values('Alpha')
-    else:
-        nom = 'naca0018_inv.polar' if not regime else f'naca0018_re_{float(regime):.1e}_ncrit_{NCRIT:.1f}.polar'
-        table = lire_brut(os.path.join(DATA, nom))
-    if table.empty or table.Alpha.duplicated().any() or not np.isfinite(table).all().all():
+    table = pd.DataFrame(lignes, columns=COLONNES, dtype=float).sort_values('Alpha')
+    if not actif or table.Alpha.duplicated().any() or not np.isfinite(table.to_numpy()).all():
         raise ValueError(f'Polaire invalide dans {nom}')
     return table
 
 
-# 3. Distribution existante la plus proche et inventaire des angles absents
-def read_cp(regime, angle):
-    fichiers = sorted(glob.glob(os.path.join(DATA, f'xfoil_cp_re_{regime}_ncrit_{NCRIT}_*.csv')))
-    if not fichiers:
-        raise FileNotFoundError(f'Distributions Cp absentes pour Re = {regime}')
-    angles = [float(os.path.splitext(nom)[0].split('_')[-1]) for nom in fichiers]
-    i = np.argmin(np.abs(np.array(angles) - angle))
-    return angles[i], pd.read_csv(fichiers[i])
+def grille():
+    return np.arange(0, ALPHA_MAX_XFOIL + 0.001, PAS_XFOIL)
 
-def manquants(table, pas=0.5):
-    return np.setdiff1d(np.arange(0, 25.001, pas), table.Alpha.round(5))
+def manquants(table, pas=PAS_XFOIL):
+    return np.setdiff1d(np.arange(0, ALPHA_MAX_XFOIL + 0.001, pas), table.Alpha.round(5))
+
+
+# 2. Lecture des séries générées et validées par le lanceur
+def configurer(series):
+    SERIES.clear()
+    SERIES.update(series)
+
+def dossier_serie(regime):
+    cle = int(float(regime))
+    if cle not in SERIES:
+        raise RuntimeError(f'Série XFOIL {cle} non préparée. Lancer main.py ou lancer_xfoil.py.')
+    return SERIES[cle]
+
+def read_polar(regime):
+    table = pd.read_csv(os.path.join(dossier_serie(regime), 'polaire.csv'))[COLONNES]
+    if table.empty or table.Alpha.duplicated().any() or not np.isfinite(table.to_numpy()).all():
+        raise ValueError(f'Polaire XFOIL invalide pour Re = {regime}')
+    return table.sort_values('Alpha')
+
+def read_cp(regime, angle):
+    dossier = dossier_serie(regime)
+    disponibles = [(float(nom[3:-4]), nom) for nom in os.listdir(dossier) if nom.startswith('cp_') and nom.endswith('.csv')]
+    if not disponibles:
+        raise FileNotFoundError(f'Pas de distribution Cp convergée pour Re = {regime}')
+    incidence, nom = min(disponibles, key=lambda a: (abs(a[0] - angle), a[0]))
+    return incidence, pd.read_csv(os.path.join(dossier, nom))
+
+def read_bl(regime, angle=0):
+    return pd.read_csv(os.path.join(dossier_serie(regime), f'bl_{angle:04.1f}.csv'))

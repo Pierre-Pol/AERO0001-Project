@@ -2,6 +2,7 @@
 # Une mesure isolée conserve sa valeur et son écart-type reste indéfini.
 import os
 import numpy as np
+import pandas as pd
 from parametres import DOSSIER, SEUIL
 
 
@@ -38,3 +39,9 @@ def enregistrer(resultats, individuels):
     noms = ['coefficients', 'pressions', 'cobra', 'profil_cobra', 'essais', 'traversees']
     for nom, table in zip(noms, (*resultats, individuels[0], individuels[2])):
         table.to_csv(os.path.join(dossier, nom + '.csv'), index=False, float_format='%.12g')
+
+
+def lire_resultats():
+    dossier = os.path.join(DOSSIER, 'resultats')
+    return tuple(pd.read_csv(os.path.join(dossier, nom + '.csv'), dtype={'regime': str})
+                 for nom in ('coefficients', 'pressions', 'cobra', 'profil_cobra'))

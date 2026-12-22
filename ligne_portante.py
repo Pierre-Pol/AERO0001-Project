@@ -10,6 +10,8 @@ def lift_slope(regime, alpha_max=5.0):
     df = read_polar(regime)
     lin_xf = df[(df["Alpha"] >= 0) & (df["Alpha"] <= alpha_max)]
     alpha = np.deg2rad(lin_xf["Alpha"].to_numpy())
+    if np.count_nonzero(alpha) < 2:
+        raise ValueError(f'Polaire insuffisante pour la pente de portance à Re = {regime}')
     return float(np.dot(alpha, lin_xf["Cl"]) / np.dot(alpha, alpha))
 
 
