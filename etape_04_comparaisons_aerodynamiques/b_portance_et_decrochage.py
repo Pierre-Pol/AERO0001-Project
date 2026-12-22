@@ -3,6 +3,6 @@
 from outils_communs.style_graphiques import charge
 
 
-# 1. Portance en fonction de l’incidence
+# 1. Lift en fonction de l’incidence
 def portance(coeff):
-    charge(coeff, 'Cl', 'Portance', r'$C_l$ [-]')
+    charge(coeff, 'Cl', 'Lift', r'$C_l$ [-]')
