@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+resultats/
+graphiques/*.png
+calculs_xfoil/
+donnees/*.zip
+donnees/xfoil_bl_*.csv
+donnees/xfoil_cp_*.csv
+donnees/xfoil_polar_re_*_ncrit_9.csv
