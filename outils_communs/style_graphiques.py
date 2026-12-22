@@ -80,21 +80,21 @@ def polaire_panneaux():
 def charge(coeff, cle, titre, unite):
     angles, panneaux = polaire_panneaux()
     inv = courbe(0)
-    ax = figure(titre, 'Incidence 2D ou effective (deg)', unite, (10, 8))
+    ax = figure(titre, '2D or effective angle [deg]', unite, (10, 8))
     if cle != 'Cdp':
         mince = portance(angles) if cle == 'Cl' else moment(angles)
         champ = 'cl_cp' if cle == 'Cl' else 'cm_c4'
-        ax.plot(angles, mince, 'k:', label = 'Profil mince')
+        ax.plot(angles, mince, 'k:', label = 'Thin airfoil theory')
         ax.plot(angles, [p[champ] for p in panneaux], 'k--', label = 'Hess-Smith')
-        ax.plot(inv.Alpha, inv[cle], '-.', color = '0.5', label = 'XFOIL non visqueux')
+        ax.plot(inv.Alpha, inv[cle], '-.', color = '0.5', label = 'Inviscid XFOIL')
     else:
-        ax.axhline(0, ls = ':', color = 'black', label = 'Limite non visqueuse')
+        ax.axhline(0, ls = ':', color = 'black', label = 'Inviscid limit')
     for r, couleur in zip(REGIMES, COULEURS):
         xf = courbe(r)
         ax.plot(xf.Alpha, xf[cle], color = couleur, marker = '.', ms = 3, label = f'XFOIL {r}')
         t = coeff[coeff.regime == r]
-        mesures(ax, t[t.angle < 20], 'eff', cle, couleur, 'o', f'Essais {r}')
-        mesures(ax, t[t.angle == 20], 'eff', cle, couleur, 'x', '20 deg, LLT extrapolée' if r == REGIMES[0] else None)
+        mesures(ax, t[t.angle < 20], 'eff', cle, couleur, 'o', f'Experiments {r}')
+        mesures(ax, t[t.angle == 20], 'eff', cle, couleur, 'x', '20 deg, LLT extrapolation' if r == REGIMES[0] else None)
     ax.set_xlim(-0.5, 20)
     sauver('06_' + cle)
 
