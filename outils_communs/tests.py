@@ -44,9 +44,10 @@ def verifier():
     stats = resumer(t, ['angle'], ['Cl'])
     assert stats.n.tolist() == [2, 1] and np.isnan(stats.Cl_std.iloc[1])
     from outils_communs.style_graphiques import ecarts_visibles
-    np.testing.assert_allclose(ecarts_visibles([0.001, 0.01, 0.02, np.nan, 0], (2, 0)),
-                               [np.nan, 0.01, 0.02, np.nan, np.nan], equal_nan=True)
-    assert np.isfinite(ecarts_visibles(stats.Cl_std, (0, 2))[0])
+    np.testing.assert_allclose(ecarts_visibles([0.001, 0.01, 0.02, 0.04, 0.08, np.nan, 0], (2, 0)),
+                               [np.nan, np.nan, np.nan, 0.04, 0.08, np.nan, np.nan], equal_nan=True)
+    assert np.isnan(ecarts_visibles(stats.Cl_std, (0, 2))[0])
+    assert np.isfinite(ecarts_visibles(stats.Cl_std, (0, 0.5))[0])
 
 
 # 2. Contrôle des barres d'erreur et des limites des axes

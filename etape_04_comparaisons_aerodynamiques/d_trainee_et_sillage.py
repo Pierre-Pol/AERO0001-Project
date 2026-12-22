@@ -13,7 +13,7 @@ def pression(coeff):
 def trainee(cobra, profil):
     ax = figure('Mean wake at 0 deg', r'$u/U_\infty$ [-]', 'y/c [-]')
     t = profil.assign(y_c = profil.y / CHORD)
-    ligne, = ax.plot(t.rapport, t.y_c, 'o-', ms = 4, label = '12 wake traverses')
+    ligne, = ax.plot(t.rapport, t.y_c, 'o-', ms = 7, label = '12 wake traverses')
     ajouter_ecarts(ax, t, 'rapport', 'y_c', ligne.get_color(), horizontal=True)
     ax.axvline(1, ls = '--', color = '0.4', label = 'Freestream')
     sauver('08_sillage')

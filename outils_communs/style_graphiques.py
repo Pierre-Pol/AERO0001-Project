@@ -12,7 +12,7 @@ from etape_02_approche_theorique_numerique.a_profil_mince import portance, momen
 
 
 # 1. Présentation commune et sauvegarde dans graphes/
-SEUIL_GRAPHIQUE = 0.005 # Fraction de l'amplitude de l'axe avant les barres
+SEUIL_GRAPHIQUE = 0.02 # Fraction de l'amplitude de l'axe avant les barres
 COULEURS = ['#006ea6', '#c24a16']
 DOSSIER_FIGURES = os.path.join(DOSSIER, 'graphes')
 plt.rcParams.update({'font.size': 18, 'axes.titlesize': 18, 'figure.titlesize': 18, 'legend.fontsize': 18, 'axes.labelsize': 18, 'xtick.labelsize': 18, 'ytick.labelsize': 18})
@@ -29,7 +29,7 @@ def figure(titre, x, y, taille = (8, 6)):
 
 def sauver(nom, colonnes = 2):
     tracer_ecarts(plt.gca())
-    plt.legend(loc = 'upper center', bbox_to_anchor = (0.5, -0.37 if nom == '01_profil' else -0.19), ncol = colonnes, fontsize = 18)
+    plt.legend(loc = 'upper center', bbox_to_anchor = (0.5, -0.19), ncol = colonnes, fontsize = 18)
     plt.tight_layout()
     os.makedirs(DOSSIER_FIGURES, exist_ok=True)
     plt.savefig(os.path.join(DOSSIER_FIGURES, nom + '.png'), dpi = 300, bbox_inches = 'tight')
@@ -67,7 +67,10 @@ def tracer_ecarts(ax):
     ax.autoscale_view()
 
 def mesures(ax, table, x, y, couleur, marque, nom):
-    ax.plot(table[x], table[y], marque, color = couleur, label = nom, ms = 4, zorder = 5)
+    # Les croix signalent l'extrapolation LLT ; les prises Cp sont plus denses.
+    taille = 18 if marque == 'x' else 6 if y == 'Cp' else 12 if marque == '*' else 9
+    epaisseur = 2 if marque == 'x' else 1
+    ax.plot(table[x], table[y], marque, color = couleur, label = nom, ms = taille, mew = epaisseur, zorder = 5)
     ajouter_ecarts(ax, table, x, y, couleur)
 
 

@@ -6,7 +6,7 @@ Référence : `AERO0001_Final_v4.zip`. Ce document reprend uniquement les change
 
 - Intégration des fichiers `.dat` bruts des 12 groupes directement dans le dépôt, sans archive ZIP à fournir. Exploitation de ces données au lieu des seuls 6 essais de pression et de l'unique sillage du groupe 9 : 83 essais de pression et 12 traversées Cobra sont désormais traités.
 - Conservation des incidences géométriques 0, 5, 10, 15, 18 et 20 deg aux deux Reynolds. Les incidences négatives et 22 deg ne sont pas utilisées.
-- Calcul des coefficients pour chaque essai après correction, puis calcul de la moyenne et de l'écart-type d'échantillon. Les barres représentent ± un écart-type d'échantillon lorsqu'il atteint 0,5 % de l'amplitude de l'axe concerné avant l'ajout des barres (axe horizontal pour le sillage). Ce filtre de lisibilité n'affecte pas les résultats numériques. Une mesure unique n'a pas d'écart-type estimable.
+- Calcul des coefficients pour chaque essai après correction, puis calcul de la moyenne et de l'écart-type d'échantillon. Les barres représentent ± un écart-type d'échantillon lorsqu'il atteint 2 % de l'amplitude de l'axe concerné avant l'ajout des barres (axe horizontal pour le sillage). Sur les résultats vérifiés, aucune barre n'atteint ce seuil de lisibilité. Les statistiques sont intégralement conservées dans les résultats ; ce constat indique une faible dispersion à l'échelle des figures, sans constituer un test de significativité ni prouver l'exactitude des instruments. Une mesure unique n'a pas d'écart-type estimable.
 - Passage de 6 à 12 distributions de pression Cp et représentation du sillage moyen avec les dispersions disponibles.
 
 ## 2. Géométrie
