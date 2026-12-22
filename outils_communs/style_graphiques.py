@@ -1,4 +1,4 @@
-# Style Matplotlib commun aux figures : police 15, PNG à 300 dpi et affichage
+# Style Matplotlib commun aux figures : police 18, PNG à 300 dpi et affichage
 # sans réexécuter les calculs qui ont produit les images.
 import os
 from functools import lru_cache
@@ -15,21 +15,21 @@ SEUIL_GRAPHIQUE = 0.005
 # 1. Présentation commune et sauvegarde dans graphes/
 COULEURS = ['#006ea6', '#c24a16']
 DOSSIER_FIGURES = os.path.join(DOSSIER, 'graphes')
-plt.rcParams.update({'font.size': 15, 'axes.titlesize': 15, 'figure.titlesize': 15, 'legend.fontsize': 15, 'axes.labelsize': 15, 'xtick.labelsize': 15, 'ytick.labelsize': 15})
+plt.rcParams.update({'font.size': 18, 'axes.titlesize': 18, 'figure.titlesize': 18, 'legend.fontsize': 18, 'axes.labelsize': 18, 'xtick.labelsize': 18, 'ytick.labelsize': 18})
 
 def figure(titre, x, y, taille = (8, 6)):
     plt.figure(figsize = taille)
-    plt.xticks(fontsize = 15) # [0, 5, 10, 15, 20], fontsize = 15
-    plt.yticks(fontsize = 15) # [0, 0.5, 1], fontsize = 15
-    plt.xlabel(x, fontsize = 15)
-    plt.ylabel(y, fontsize = 15)
-    plt.title(titre, fontsize = 15)
+    plt.xticks(fontsize = 18) # [0, 5, 10, 15, 20], fontsize = 18
+    plt.yticks(fontsize = 18) # [0, 0.5, 1], fontsize = 18
+    plt.xlabel(x, fontsize = 18)
+    plt.ylabel(y, fontsize = 18)
+    plt.title(titre, fontsize = 18)
     plt.grid(True, alpha = 0.25)
     return plt.gca()
 
 def sauver(nom, colonnes = 2):
     tracer_ecarts(plt.gca())
-    plt.legend(loc = 'upper center', bbox_to_anchor = (0.5, -0.37 if nom == '01_profil' else -0.19), ncol = colonnes, fontsize = 15)
+    plt.legend(loc = 'upper center', bbox_to_anchor = (0.5, -0.37 if nom == '01_profil' else -0.19), ncol = colonnes, fontsize = 18)
     plt.tight_layout()
     os.makedirs(DOSSIER_FIGURES, exist_ok=True)
     plt.savefig(os.path.join(DOSSIER_FIGURES, nom + '.png'), dpi = 300, bbox_inches = 'tight')
