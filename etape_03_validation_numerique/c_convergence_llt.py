@@ -8,11 +8,12 @@ import os
 import numpy as np
 import pandas as pd
 from outils_communs import cache
-from outils_communs.parametres import DOSSIER, REGIMES, MODES
+from outils_communs.parametres import DOSSIER, REGIMES
 from etape_01_approche_experimentale.b_correction_3d import lift_slope, solve_llt
 from etape_02_approche_theorique_numerique.c_xfoil import executable, preparer
 from etape_02_approche_theorique_numerique.c_xfoil import dossier_serie
-from outils_communs.style_graphiques import figure, sauver, afficher, COULEURS
+from outils_communs.style_graphiques import afficher
+from etape_03_validation_numerique.e_figures_convergence import graphe_llt as graphe
 
 
 # 1. Configurations de l'étude
@@ -41,23 +42,7 @@ def calculer():
                                         'Alpha_i_deg', 'Alpha_i_ref_deg', 'erreur_pct'])
 
 
-# 3. Figure de convergence : erreur relative en échelle logarithmique
-def graphe(table):
-    ax = figure(f'LLT convergence at {ALPHA_TEST:g} deg - reference: {REFERENCE} modes',
-                'Number of odd modes', r'Relative error in $\alpha_i$ (%)', (9, 6))
-    for regime, couleur in zip(REGIMES, COULEURS):
-        t = table[(table.Re == int(float(regime))) & (table.erreur_pct > 0)]
-        label = f'Re = {int(float(regime)):,}'.replace(',', ' ')
-        ax.semilogy(t.N_modes, t.erreur_pct, 'o-', color=couleur, label=label)
-    # L'erreur à 60 modes est nulle par définition; log(0) n'est pas tracé.
-    ax.axhline(SEUIL_LLT, ls='--', color='0.3', label='0.001% threshold')
-    ax.axvline(MODES, ls=':', color='0.35', label=f'{MODES} selected modes')
-    ax.set_xticks([n for n in NOMBRES if n != REFERENCE])
-    ax.grid(True, which='major', alpha=0.25)
-    sauver(NOM_FIGURE[:-4])
-
-
-# 4. Cache du tableau
+# 3. Cache du tableau
 def etudier(force=False, lecture_seule=False):
     dossier = os.path.join(DOSSIER, 'resultats')
     signature = cache.cle({'polaires': {r: cache.empreinte(os.path.join(dossier_serie(r), 'polaire.csv')) for r in REGIMES},
@@ -67,9 +52,11 @@ def etudier(force=False, lecture_seule=False):
         table = pd.read_csv(os.path.join(dossier, NOM_TABLE))
         print('Étude de convergence LLT en cache.')
     else:
-        if lecture_seule:
-            raise RuntimeError('Étude LLT absente ou périmée. Lancer main.py.')
+        # La LLT ne lance pas XFOIL : elle utilise les polaires préparées
+        # et vérifiées en amont. Son tableau peut donc être reconstruit ici.
         table = calculer()
+        if lecture_seule:
+            print('Tableau de convergence LLT reconstruit à partir des polaires en cache.')
         os.makedirs(dossier, exist_ok=True)
         table.to_csv(os.path.join(dossier, NOM_TABLE), index=False)
         cache.enregistrer(dossier, 'cache_llt.json', signature, [NOM_TABLE])
@@ -77,7 +64,7 @@ def etudier(force=False, lecture_seule=False):
     return table
 
 
-# 5. Exécution indépendante (sans mesures de soufflerie)
+# 4. Exécution indépendante (sans mesures de soufflerie)
 def main():
     parser = argparse.ArgumentParser(description='Convergence des modes impairs de la LLT')
     parser.add_argument('--exe', help='Chemin vers XFOIL (facultatif sous Windows)')

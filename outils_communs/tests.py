@@ -93,7 +93,46 @@ def verifier_cp():
                 raise AssertionError('Distribution Cp incorrecte acceptée')
 
 
-# 4. Contrôles sur nos résultats réels
+# 4. Reconstruction de la convergence à partir du cache, sans solveur.
+def verifier_convergence_cache():
+    from unittest.mock import patch
+    from etape_03_validation_numerique import b_convergence_xfoil_visqueux as vx
+    polaire = pd.DataFrame({'Alpha': [vx.ALPHA_TEST], 'Cl': [1.0], 'Cd': [0.03], 'Cdp': [0.02]})
+    identite_test = {'exe': 'test', 'geometrie': 'test', 'sources': {}}
+    with tempfile.TemporaryDirectory() as dossier:
+        fichiers = []
+        for re in REYNOLDS_XFOIL:
+            for it in vx.ITERATIONS:
+                texte = commandes(re, PANNEAUX_XFOIL, it, vacc=vx.VACC, profils=True)
+                signature = cache.cle({'identite': identite_test, 'commandes': texte})
+                chemin = os.path.join(dossier, 'tentatives', signature)
+                os.makedirs(chemin)
+                fichier = os.path.join(chemin, 'polaire.csv')
+                polaire.to_csv(fichier, index=False)
+                cache.enregistrer(chemin, 'cache.json', signature, ['polaire.csv'])
+                fichiers.append(fichier)
+
+        with patch.object(vx, 'CALCULS_XFOIL', dossier), \
+                patch.object(vx, 'identite', return_value=identite_test), \
+                patch.object(vx, 'serie', return_value=('serie_test', polaire)) as series, \
+                patch.object(vx, 'tentative', side_effect=AssertionError('XFOIL lancé en lecture seule')):
+            maillage, iterations = vx.calculs('xfoil_test', lecture_seule=True)
+            assert len(maillage) == 2 * len(vx.NOMBRES)
+            assert len(iterations) == 6 and (iterations.converges == 1).all()
+            assert all(appel.kwargs['lecture_seule'] for appel in series.call_args_list)
+
+            # Une sortie modifiée ou manquante doit être refusée, et non simulée.
+            with open(fichiers[0], 'a', encoding='utf-8') as flux:
+                flux.write('modification')
+            try:
+                vx.calculs('xfoil_test', lecture_seule=True)
+            except RuntimeError as erreur:
+                assert 'ITER=250' in str(erreur)
+            else:
+                raise AssertionError('Tentative modifiée acceptée en lecture seule')
+
+
+# 5. Contrôles sur nos résultats réels
 def integration(exe):
     from etape_01_approche_experimentale.d_statistiques import experimentales
     actifs = preparer(exe)
@@ -127,7 +166,7 @@ def integration(exe):
     assert np.isfinite(llt.erreur_pct).all()
 
 
-# 5. Exécution indépendante
+# 6. Exécution indépendante
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Contrôles du projet AERO0001')
     parser.add_argument('--integration', action='store_true')
@@ -136,6 +175,7 @@ if __name__ == '__main__':
     verifier()
     verifier_cache()
     verifier_cp()
+    verifier_convergence_cache()
     if args.integration:
         integration(executable(args.exe))
     print('Contrôles réussis.')

@@ -22,7 +22,7 @@ python graphes.py --no-show       # Sans ouvrir de fenêtres
 python graphes.py --force         # Régénérer uniquement les images
 ```
 
-`graphes.py` ne lance pas XFOIL et ne recalcule pas les corrections expérimentales ni les études XFOIL/LLT en cache. Il vérifie d'abord les entrées numériques; si elles sont absentes ou périmées, il invite à lancer `main.py`. Pour reconstruire des images manquantes, il évalue les courbes théoriques Hess-Smith et Thwaites/Michel nécessaires aux tracés; les PNG valides sont simplement relus. La mise en forme commune suit Code.docx : dimensions adaptées, police 18, graduations documentées, unités, grille, légendes, PNG 300 dpi et marges ajustées.
+`graphes.py` ne lance pas XFOIL, ne recalcule pas les corrections expérimentales et réutilise les tableaux de convergence valides. Si seuls les tableaux de synthèse sont absents ou périmés, il les reconstruit à partir des séries et tentatives XFOIL vérifiées et des polaires en cache (LLT), sans relancer XFOIL. Si un calcul numérique manque réellement, lancer `python main.py --no-show` sans `--force`. Les fonctions graphiques de convergence se trouvent dans `etape_03_validation_numerique/e_figures_convergence.py` : leur mise en forme est indépendante du cache des calculs. Pour reconstruire des images manquantes, il évalue les courbes théoriques Hess-Smith et Thwaites/Michel nécessaires aux tracés; les PNG valides sont simplement relus. La mise en forme commune suit Code.docx : dimensions adaptées, police 18, graduations documentées, unités, grille, légendes, PNG 300 dpi et marges ajustées.
 
 ## Organisation du code
 
@@ -30,7 +30,7 @@ python graphes.py --force         # Régénérer uniquement les images
 | --- | --- |
 | `etape_01_approche_experimentale/` | `a_correction_blocage.py` : volume et blocage; `b_correction_3d.py` : LLT; `c_coefficients_et_sillage.py` : traitement individuel; `d_statistiques.py` : moyennes et écarts-types; `e_figures_experimentales.py` : profil et correction. |
 | `etape_02_approche_theorique_numerique/` | `a_profil_mince.py`, `b_hess_smith.py`, `c_xfoil.py` (simulations et lecture des polaires), `d_thwaites_michel.py`. |
-| `etape_03_validation_numerique/` | `a_convergence_hess_smith.py`, `b_convergence_xfoil_visqueux.py`, `c_convergence_llt.py`, `d_controles_physiques.py`. |
+| `etape_03_validation_numerique/` | `a_convergence_hess_smith.py`, `b_convergence_xfoil_visqueux.py`, `c_convergence_llt.py`, `d_controles_physiques.py`, `e_figures_convergence.py`. |
 | `etape_04_comparaisons_aerodynamiques/` | `a_pression_et_moment.py`, `b_portance_et_decrochage.py`, `c_couche_limite_et_transition.py`, `d_trainee_et_sillage.py`, `e_reynolds_et_finesse.py`. |
 | `outils_communs/` | `parametres.py`, `cache.py`, `compatibilite_cache.json` (empreintes de migration), `style_graphiques.py`, `tests.py`. |
 | `main.py` | Point d'entrée global. XFOIL doit précéder les corrections expérimentales, car la LLT utilise la pente de portance de XFOIL. |

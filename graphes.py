@@ -1,6 +1,7 @@
 # Génère les 29 figures dans graphes/ dans l'ordre de la démarche.
 # En exécution indépendante, seules les entrées numériques valides en cache
 # sont lues : aucune simulation XFOIL ni correction expérimentale n'est lancée.
+# Si nécessaire, les tableaux de convergence sont reconstruits à partir du cache.
 import argparse
 import os
 from outils_communs import cache
@@ -72,7 +73,7 @@ def main():
         tables_xfoil = xfoil.etudier(exe, actifs=actifs, lecture_seule=True)
         table_llt = llt.etudier(lecture_seule=True)
     except (OSError, RuntimeError) as erreur:
-        parser.error(f'{erreur} Exécuter d’abord main.py pour obtenir des résultats valides.')
+        parser.error(f'{erreur} Si un calcul manque réellement, lancer main.py --no-show (sans --force).')
     generer(actifs, resultats, tables_xfoil, table_llt, args.force)
     print('Les 29 PNG sont disponibles dans graphes/.')
     if not args.no_show:
