@@ -22,7 +22,12 @@ def verifier():
     assert REYNOLDS_XFOIL == (216000, 677000)
     assert ITERATIONS == (250, 500) and len(NOMS) == len(TABLES) == 2
     assert GRANDEURS == ['Cl', 'Cd', 'Cdp']
-    from llt_convergence import NOMBRES, REFERENCE, SEUIL_LLT
+    from llt_convergence import NOMBRES, REFERENCE, SEUIL_LLT, NOM_FIGURE
+    from graphiques.figures import noms_figures
+    figures = noms_figures() + NOMS + [NOM_FIGURE]
+    assert len(figures) == len(set(figures)) == 29
+    assert sum(nom.startswith('05_cp_') for nom in figures) == 12
+    assert '02_incidence.png' in figures and '10_reynolds.png' not in figures
     assert NOMBRES == (5, 10, 20, 30, 40, 60) and REFERENCE == 60 and SEUIL_LLT == 0.001
     assert len(grille()) == 41 and grille()[0] == 0 and grille()[-1] == 20
     assert sillage(np.linspace(-0.05, 0.05, 21), np.ones(21))[3] == 0

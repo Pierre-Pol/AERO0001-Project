@@ -22,3 +22,11 @@ Une seule version autonome des méthodes est utilisée. Les anciennes sorties ca
 - XFOIL ne prédit pas nécessairement correctement un écoulement fortement décollé, même si le solveur converge. Le seuil du maillage est une tolérance d'étude; les écarts résiduels et points absents sont rapportés dans les tableaux et journaux.
 - La dispersion des mesures ne couvre pas tous les biais possibles. Aucun seuil absolu d'affichage des écarts-types près de zéro n'a été décidé.
 - Les données brutes multi-groupes restent locales; elles ne sont pas publiées sans autorisation. L'exécutable Windows est fourni dans le dépôt, les tests de l'étude sont effectués sur XFOIL 6.99 compilé sous Linux.
+
+## Présentation finale des figures
+
+- [x] Conserver la correction d’incidence effective (figure 02) et les 12 distributions Cp.
+- [x] Supprimer la figure 10 redondante avec 06_Cl; les deux Reynolds restent comparés dans les autres figures.
+- [x] Sur Cf à 0 deg, distinguer séparation, transition et recollement par des symboles; conserver la zone d’écoulement inversé.
+- [x] Harmoniser la présentation avec le prompt Code (police 15, graduations documentées, unités, grille, légendes, PNG 300 dpi et marges ajustées).
+- [x] Afficher les 29 PNG au lancement normal, sans refaire les calculs en cache; conserver `--no-show`. Les trois figures de convergence restent numérotées 11 à 13 pour éviter de modifier les références du guide.

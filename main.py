@@ -38,6 +38,10 @@ def experimentales(actifs, force=False):
 def comparaisons(actifs, resultats, force=False):
     dossier = os.path.join(DOSSIER, 'graphiques')
     resultats_dossier = os.path.join(DOSSIER, 'resultats')
+    # Retirer seulement l'ancien PNG redondant avec 06_Cl.
+    ancien = os.path.join(dossier, '10_reynolds.png')
+    if os.path.isfile(ancien):
+        os.remove(ancien)
     signature = cache.cle({'experiences': cache.empreinte(os.path.join(resultats_dossier, 'cache_experimental.json')),
                            'simulations': {re: cache.empreinte(os.path.join(chemin, 'cache.json')) for re, chemin in actifs.items()},
                            'sources': cache.sources(DOSSIER, ['graphiques/figures.py', 'panneaux.py', 'couche_limite.py', 'validation.py', 'parametres.py'])})
@@ -77,8 +81,7 @@ def main():
     etudier_llt(args.force)
     print('Résultats : resultats/ ; graphiques : graphiques/.')
     if not args.no_show:
-        figures.afficher(['03_convergence.png', '05_cp_2.16e5_20.png', '06_Cl.png', '06_Cdp.png',
-                          '07_frottement.png', '08_sillage.png', '09_finesse.png', *NOMS, FIGURE_LLT])
+        figures.afficher(figures.noms_figures() + NOMS + [FIGURE_LLT])
 
 if __name__ == '__main__':
     main()

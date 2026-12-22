@@ -10,7 +10,7 @@ import cache
 from lancer_xfoil import executable, identite, serie, tentative
 from polaires import grille
 from parametres import DOSSIER, REGIMES, PANNEAUX_XFOIL, ITER_XFOIL, ITER_RELANCE, VACC
-from graphiques.figures import figure, sauver, afficher, COULEURS
+from graphiques.figures import figure, sauver, afficher, COULEURS, DOSSIER_FIGURES
 
 
 # 1. Configurations de l'étude et noms des sorties
@@ -68,21 +68,23 @@ def graphes(maillage, iteration):
         ax.axhline(SEUIL_MAILLAGE, ls='--', color='0.3', label='Seuil de 1 %')
         ax.axvline(PANNEAUX_XFOIL, ls=':', color='0.35', label=f'{PANNEAUX_XFOIL} panneaux')
         ax.set(title=f'Re = {int(float(regime)):,}'.replace(',', ' '), xlabel='Nombre de panneaux')
-        ax.set_xticks([100, 160, 240, 320, 360])
+        ax.tick_params(labelsize = 15)
+        # Graduations choisies pour limiter la densité sur l'axe du maillage.
+        ax.set_xticks([100, 160, 240, 320, 360]) # Modifier la liste pour personnaliser
         ax.grid(True, alpha=0.25)
     # Fixer la même échelle APRÈS avoir tracé les deux Reynolds, pour
     # ne couper aucun des écarts du second sous-graphe.
     ecart_max = maillage[[c + '_erreur_pct' for c in GRANDEURS]].max().max()
     axes[0].set_ylim(-0.3, max(2, 1.08 * ecart_max))
-    axes[0].set_ylabel('Écart relatif (%)')
-    fig.suptitle(f'Convergence du maillage à {ALPHA_TEST:g}° — référence : {REFERENCE} panneaux')
+    axes[0].set_ylabel('Écart relatif (%)', fontsize = 15)
+    fig.suptitle(f'Convergence du maillage à {ALPHA_TEST:g} deg - référence : {REFERENCE} panneaux', fontsize = 15)
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc='lower center', ncol=5)
-    fig.tight_layout(rect=(0, 0.10, 1, 0.93))
-    fig.savefig(os.path.join(DOSSIER, 'graphiques', NOMS[0]), dpi=300, bbox_inches='tight')
+    fig.legend(handles, labels, loc = 'lower center', ncol = 5, fontsize = 15)
+    plt.tight_layout(rect = (0, 0.10, 1, 0.93))
+    plt.savefig(os.path.join(DOSSIER_FIGURES, NOMS[0]), dpi = 300, bbox_inches = 'tight')
     plt.close(fig)
 
-    ax = figure('Convergence du solveur XFOIL', 'Configuration du solveur', 'Nombre d’incidences convergées', (9, 6))
+    ax = figure('Convergence du solveur XFOIL', 'Configuration du solveur', "Nombre d'incidences convergées", (9, 6))
     positions = np.arange(len(ETAPES))
     ax.set_axisbelow(True)
     for i, (r, couleur) in enumerate(zip(REGIMES, COULEURS)):

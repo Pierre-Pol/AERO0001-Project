@@ -33,7 +33,7 @@ python xfoil_convergence_viscous.py
 python llt_convergence.py
 ```
 
-Ces trois commandes ne nécessitent aucune donnée expérimentale. Le cache local `calculs_xfoil/` contient les tentatives (commandes, journaux, polaires, profils), les séries retenues, les détails des relances et les diagnostics. Il n'est pas versionné. `resultats/` contient les six tableaux expérimentaux, les deux tableaux de convergence XFOIL et le tableau de convergence LLT. `graphiques/` contient les 30 PNG et les manifestes d'intégrité; les figures principales s'ouvrent directement à partir de ces PNG lors d'un lancement. Fermer les fenêtres pour terminer. Si les caches sont supprimés, le programme recalcule tout. Il n'exécute pas de workflow GitHub Actions.
+Ces trois commandes ne nécessitent aucune donnée expérimentale. Le cache local `calculs_xfoil/` contient les tentatives (commandes, journaux, polaires, profils), les séries retenues, les détails des relances et les diagnostics. Il n'est pas versionné. `resultats/` contient les six tableaux expérimentaux, les deux tableaux de convergence XFOIL et le tableau de convergence LLT. `graphiques/` contient les 29 PNG et les manifestes d'intégrité; toutes les figures s'ouvrent directement à partir de ces PNG lors d'un lancement. Fermer les fenêtres pour terminer. La mise en forme commune suit `Code.docx` : police 15, grille, unités, légendes, marges ajustées et PNG à 300 dpi. Les dimensions et graduations sont adaptées lorsque nécessaire. Tous les PNG sont regroupés dans `graphiques/`, y compris les trois figures de convergence, et sont relus à résolution écran sans modifier les originaux. Si les caches sont supprimés, le programme recalcule tout. Il n'exécute pas de workflow GitHub Actions.
 
 ## Paramètres retenus
 

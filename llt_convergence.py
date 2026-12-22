@@ -43,8 +43,8 @@ def calculer():
 
 # 3. Figure de convergence : erreur relative en échelle logarithmique
 def graphe(table):
-    ax = figure(f'Convergence LLT à {ALPHA_TEST:g}° — référence : {REFERENCE} modes',
-                'Nombre de modes impairs', 'Erreur relative sur αᵢ (%)', (9, 6))
+    ax = figure(f'Convergence LLT à {ALPHA_TEST:g} deg - référence : {REFERENCE} modes',
+                'Nombre de modes impairs', r'Erreur relative sur $\alpha_i$ (%)', (9, 6))
     for regime, couleur in zip(REGIMES, COULEURS):
         t = table[(table.Re == int(float(regime))) & (table.erreur_pct > 0)]
         label = f'Re = {int(float(regime)):,}'.replace(',', ' ')
