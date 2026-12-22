@@ -5,9 +5,9 @@ from outils_communs.style_graphiques import figure, sauver, courbe, COULEURS
 
 # 1. Performances à Ncrit fixe
 def performances():
-    for nom in ['Finesse', 'Polaire']:
-        finesse = nom == 'Finesse'
-        ax = figure(nom + ' | XFOIL visqueux', 'Incidence 2D (deg)' if finesse else r'$C_d$ [-]', r'$C_l/C_d$ [-]' if finesse else r'$C_l$ [-]')
+    for nom in ['Efficiency', 'Drag polar']:
+        finesse = nom == 'Efficiency'
+        ax = figure(nom + ' | Viscous XFOIL', '2D angle [deg]' if finesse else r'$C_d$ [-]', r'$C_l/C_d$ [-]' if finesse else r'$C_l$ [-]')
         for r, couleur in zip(REGIMES, COULEURS):
             xf = courbe(r)
             if finesse:
@@ -18,4 +18,4 @@ def performances():
                 print(f'Re = {r}, finesse maximale calculée = {rapport[i]:.2f} à {xf.Alpha[i]:g} deg')
             else:
                 ax.plot(xf.Cd, xf.Cl, color = couleur, label = f'Re = {r}')
-        sauver('09_' + nom.lower())
+        sauver('09_finesse' if finesse else '09_polaire')
