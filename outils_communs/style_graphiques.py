@@ -98,7 +98,7 @@ def charge(coeff, cle, titre, unite):
         ax.plot(xf.Alpha, xf[cle], color = couleur, marker = '.', ms = 3, label = f'XFOIL {r}')
         t = coeff[coeff.regime == r]
         mesures(ax, t[t.angle < 20], 'eff', cle, couleur, 'o', f'Experiments {r}')
-        mesures(ax, t[t.angle == 20], 'eff', cle, couleur, 'x', '20 deg, LLT extrapolation' if r == REGIMES[0] else None)
+        mesures(ax, t[t.angle == 20], 'eff', cle, couleur, 'x', f'20 deg, LLT extrap. {r}')
     ax.set_xlim(-0.5, 20)
     sauver('06_' + cle)
 
