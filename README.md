@@ -22,7 +22,7 @@ python graphes.py --no-show       # Sans ouvrir de fenêtres
 python graphes.py --force         # Régénérer uniquement les images
 ```
 
-`graphes.py` ne lance pas XFOIL et ne recalcule pas les corrections expérimentales ni les études XFOIL/LLT en cache. Il vérifie d'abord les entrées numériques; si elles sont absentes ou périmées, il invite à lancer `main.py`. Pour reconstruire des images manquantes, il évalue les courbes théoriques Hess-Smith et Thwaites/Michel nécessaires aux tracés; les PNG valides sont simplement relus. La mise en forme commune suit Code.docx : dimensions adaptées, police 15, graduations documentées, unités, grille, légendes, PNG 300 dpi et marges ajustées.
+`graphes.py` ne lance pas XFOIL et ne recalcule pas les corrections expérimentales ni les études XFOIL/LLT en cache. Il vérifie d'abord les entrées numériques; si elles sont absentes ou périmées, il invite à lancer `main.py`. Pour reconstruire des images manquantes, il évalue les courbes théoriques Hess-Smith et Thwaites/Michel nécessaires aux tracés; les PNG valides sont simplement relus. La mise en forme commune suit Code.docx : dimensions adaptées, police 18, graduations documentées, unités, grille, légendes, PNG 300 dpi et marges ajustées.
 
 ## Organisation du code
 
