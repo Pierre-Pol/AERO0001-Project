@@ -5,7 +5,7 @@ import os
 import zipfile
 import numpy as np
 import pandas as pd
-from parametres import DATA, REGIMES
+from parametres import DATA, REGIMES, NCRIT
 
 
 # 1. Import des résultats de Romain si le dossier provient de GitHub
@@ -14,6 +14,8 @@ def importer_v4():
         with zipfile.ZipFile(nom) as archive:
             for chemin in archive.namelist():
                 if '/data/xfoil_exp_match/' in chemin and chemin.endswith('.csv'):
+                    if '_ncrit_' in chemin and f'_ncrit_{NCRIT}.' not in chemin and f'_ncrit_{NCRIT}_' not in chemin:
+                        continue
                     cible = os.path.join(DATA, os.path.basename(chemin))
                     if not os.path.exists(cible):
                         with open(cible, 'wb') as fichier:
@@ -39,14 +41,14 @@ def lire_brut(nom):
         raise ValueError(f'Polaire vide ou en-tête inconnu dans {nom}')
     return pd.DataFrame(lignes, columns=COLONNES).sort_values('Alpha')
 
-def read_polar(regime, ncrit=9):
+def read_polar(regime):
     if regime in REGIMES:
-        nom = os.path.join(DATA, f'xfoil_polar_re_{regime}_ncrit_{ncrit}.csv')
+        nom = os.path.join(DATA, f'xfoil_polar_re_{regime}_ncrit_{NCRIT}.csv')
         if not os.path.isfile(nom):
             raise FileNotFoundError(f'{nom} absent. Placer aussi le ZIP de Romain dans donnees.')
         table = pd.read_csv(nom)[COLONNES].sort_values('Alpha')
     else:
-        nom = 'naca0018_inv.polar' if not regime else f'naca0018_re_{float(regime):.1e}_ncrit_{ncrit:.1f}.polar'
+        nom = 'naca0018_inv.polar' if not regime else f'naca0018_re_{float(regime):.1e}_ncrit_{NCRIT:.1f}.polar'
         table = lire_brut(os.path.join(DATA, nom))
     if table.empty or table.Alpha.duplicated().any() or not np.isfinite(table).all().all():
         raise ValueError(f'Polaire invalide dans {nom}')
@@ -55,7 +57,7 @@ def read_polar(regime, ncrit=9):
 
 # 3. Distribution existante la plus proche et inventaire des angles absents
 def read_cp(regime, angle):
-    fichiers = sorted(glob.glob(os.path.join(DATA, f'xfoil_cp_re_{regime}_ncrit_9_*.csv')))
+    fichiers = sorted(glob.glob(os.path.join(DATA, f'xfoil_cp_re_{regime}_ncrit_{NCRIT}_*.csv')))
     if not fichiers:
         raise FileNotFoundError(f'Distributions Cp absentes pour Re = {regime}')
     angles = [float(os.path.splitext(nom)[0].split('_')[-1]) for nom in fichiers]

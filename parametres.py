@@ -23,6 +23,7 @@ REGIMES = ('2.16e5', '6.77e5')
 ANGLES = (0, 5, 10, 15, 18, 20)
 PANNEAUX = 320
 MODES = 30
+NCRIT = 9 # Hypothèse de transition commune aux calculs visqueux
 SEUIL = 0.01
 integrer = np.trapezoid if hasattr(np, 'trapezoid') else np.trapz
 

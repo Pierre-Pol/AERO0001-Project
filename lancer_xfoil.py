@@ -6,15 +6,15 @@ import shutil
 import subprocess
 import tempfile
 import numpy as np
-from parametres import DOSSIER
+from parametres import DOSSIER, NCRIT
 from polaires import lire_brut, manquants
 
 
 # 1. Commandes du solveur pour une polaire ou une incidence isolée
-def commandes(reynolds, nc, points, iterations, angle=None):
+def commandes(reynolds, points, iterations, angle=None):
     lignes = ['PLOP', 'G', '', 'NACA 0018', 'PPAR', f'N {points}', '', '', 'PANE', 'OPER']
     if reynolds:
-        lignes.extend([f'VISC {reynolds}', 'VPAR', f'N {nc}', ''])
+        lignes.extend([f'VISC {reynolds}', 'VPAR', f'N {NCRIT}', ''])
     lignes.extend([f'ITER {iterations}', 'PACC', 'calcul.polar', ''])
     if angle is None:
         lignes.append('ASEQ 0 25 0.5')
@@ -27,11 +27,11 @@ def commandes(reynolds, nc, points, iterations, angle=None):
 
 
 # 2. Un dossier par tentative pour ne jamais écraser les résultats d'origine
-def calcul(exe, re, nc, points, iterations, angle=None):
+def calcul(exe, re, points, iterations, angle=None):
     racine = os.path.join(DOSSIER, 'calculs_xfoil')
     os.makedirs(racine, exist_ok=True)
-    dossier = tempfile.mkdtemp(prefix=f'Re{re}_N{nc}_{points}pts_{iterations}it_', dir=racine)
-    texte = commandes(re, nc, points, iterations, angle)
+    dossier = tempfile.mkdtemp(prefix=f'Re{re}_N{NCRIT}_{points}pts_{iterations}it_', dir=racine)
+    texte = commandes(re, points, iterations, angle)
     with open(os.path.join(dossier, 'commandes.txt'), 'w', encoding='ascii') as fichier:
         fichier.write(texte)
     print(dossier)
@@ -60,10 +60,9 @@ def calcul(exe, re, nc, points, iterations, angle=None):
 # 3. Études séparées, à lancer explicitement
 def main():
     parser = argparse.ArgumentParser(description='Calculs XFOIL facultatifs pour le NACA 0018')
-    parser.add_argument('mode', choices=['polaire', 'maillage', 'sensibilite', 'grille'])
+    parser.add_argument('mode', choices=['polaire', 'maillage'])
     parser.add_argument('--exe', default=os.path.join(DOSSIER, 'XFOIL', 'xfoil.exe'))
     parser.add_argument('--re', type=int, default=216000)
-    parser.add_argument('--ncrit', type=float, default=9)
     parser.add_argument('--points', type=int, nargs='+', default=[160])
     parser.add_argument('--iterations', type=int, default=250)
     parser.add_argument('--angle', type=float)
@@ -74,15 +73,8 @@ def main():
     exe = os.path.abspath(exe)
     if args.mode == 'maillage' and (args.angle is None or len(args.points) < 2):
         parser.error('Choisir une incidence et au moins deux nombres de points.')
-    if args.mode in ('grille', 'sensibilite'):
-        regimes = (150000, 216000, 300000, 450000, 600000, 677000) if args.mode == 'grille' else (216000, 677000)
-        niveaux = (5, 7, 9, 11, 13) if args.mode == 'grille' else (11, 13)
-        for re in regimes:
-            for nc in niveaux:
-                calcul(exe, re, nc, args.points[0], args.iterations)
-        return
     for points in args.points:
-        table = calcul(exe, args.re, args.ncrit, points, args.iterations, args.angle)
+        table = calcul(exe, args.re, points, args.iterations, args.angle)
         if table is not None and args.angle is not None:
             print(f'{points} points demandés')
             print(table.to_string(index=False))

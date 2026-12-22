@@ -62,7 +62,7 @@ Pour chaque traversée, la vitesse extérieure est estimée à partir des points
 
 ## Slides 8 et 9 | Reynolds, finesse et conclusions
 
-**Figures 09 et 10.** La finesse utilise la traînée totale. Les meilleurs points calculés sont 51,34 à 7,5 deg et 70,83 à 9,5 deg. Le sillage expérimental ne couvre que 0 deg à haut Re. La courbe de finesse reste numérique. Ncrit = 9 est une référence de comparaison. Les variantes décrivent la sensibilité aux hypothèses de transition. Les interruptions des courbes indiquent les données absentes. Une discontinuité de calcul ne suffit pas à identifier un décrochage.
+**Figures 09 et 10.** La finesse utilise la traînée totale. Les meilleurs points calculés sont 51,34 à 7,5 deg et 70,83 à 9,5 deg. Le sillage expérimental ne couvre que 0 deg à haut Re. La courbe de finesse reste numérique. Comme dans la version v4 de Romain, tous les calculs visqueux fixent Ncrit à 9. Cette valeur est une hypothèse de modélisation de la transition, sans mesure directe au laboratoire. La figure 10 compare les Reynolds en gardant cette hypothèse constante. Les interruptions des courbes indiquent les données absentes. Une discontinuité de calcul ne suffit pas à identifier un décrochage.
 
 Pour conclure, distinguer la pente aux petites incidences, les effets de viscosité et la séparation. Justifier chaque modèle pour la grandeur concernée. La répétabilité des mesures ne garantit ni l'absence de biais ni la validité des modèles au-delà du décrochage.
 

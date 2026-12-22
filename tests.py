@@ -39,9 +39,11 @@ def verifier():
         assert abs(solve_llt(pente, 30)[2] - solve_llt(pente, 60)[2]) < 1e-6
         assert len(manquants(read_polar(r))) == n
     for re in (150000, 300000, 450000, 600000):
-        for nc in (5, 7, 9, 11, 13):
-            assert not read_polar(re, nc).empty
-    assert 'ASEQ 0 25 0.5' in commandes(216000, 9, 160, 250)
+        assert not read_polar(re).empty
+    sequence = commandes(216000, 160, 250).splitlines()
+    assert sequence[sequence.index('VPAR') + 1] == 'N 9'
+    assert 'ASEQ 0 25 0.5' in sequence
+    assert 'VPAR' not in commandes(0, 160, 250)
     print('Contrôles réussis sur les mesures, les modèles et les entrées XFOIL.')
 
 

@@ -4,7 +4,7 @@ import os
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-from parametres import REGIMES, CHORD, DATA, ANGLES, PANNEAUX
+from parametres import REGIMES, CHORD, DATA, NCRIT, ANGLES, PANNEAUX
 from polaires import read_polar, read_cp
 from panneaux import panel_geometry, solve_panel, generate_naca0018
 from couche_limite import thwaites, negative_regions
@@ -31,9 +31,9 @@ def sauver(nom, colonnes=2):
     if not nom.startswith(('03_', '05_cp_2.16e5_20', '06_Cl', '06_Cdp', '07_frottement', '08_sillage', '09_finesse')):
         plt.close()
 
-def courbe(r, nc=9):
+def courbe(r):
     pas = 0.5 if r in REGIMES else 0.25
-    table = read_polar(r, nc).set_index('Alpha')
+    table = read_polar(r).set_index('Alpha')
     return table.reindex(np.arange(0, 25.001, pas)).reset_index()
 
 def mesures(ax, table, x, y, couleur, marque, nom):
@@ -157,7 +157,7 @@ def couche():
     ax = figure("Frottement à 0 deg sur l'extrados", 'x/c', 'Cf', (10, 7))
     ax.axhline(0, ls=':', color='0.3')
     for r, couleur in zip(REGIMES, COULEURS):
-        table = pd.read_csv(os.path.join(DATA, f'xfoil_bl_re_{r}_ncrit_9_alfa_0.csv'))
+        table = pd.read_csv(os.path.join(DATA, f'xfoil_bl_re_{r}_ncrit_{NCRIT}_alfa_0.csv'))
         haut = table[table.side == 'upper'].sort_values('x')
         x, cf = haut.x.to_numpy(), haut.Cf.to_numpy()
         if len(x) < 30 or not np.isfinite(cf).all() or not np.allclose(haut.Re, float(r)) or not np.allclose(haut.Alpha, 0):
@@ -187,7 +187,7 @@ def trainee(cobra, profil):
     sauver('08_trainee')
 
 
-# 7. Performances et sensibilité à la transition
+# 7. Performances et influence du Reynolds à Ncrit fixe
 def performances():
     for nom in ['Finesse', 'Polaire']:
         finesse = nom == 'Finesse'
@@ -203,15 +203,8 @@ def performances():
             else:
                 ax.plot(xf.Cd, xf.Cl, color=couleur, label=f'Re = {r}')
         sauver('09_' + nom.lower())
-    for r in (150000, 300000, 450000, 600000, *REGIMES):
-        ax = figure(f'Sensibilité à Ncrit | Re = {r}', 'Incidence 2D (deg)', 'Cd', (9, 7))
-        for nc in (5, 7, 9, 11, 13):
-            if r in REGIMES and nc > 9 and not os.path.isfile(os.path.join(DATA, f'xfoil_polar_re_{r}_ncrit_{nc}.csv')):
-                continue
-            xf = courbe(r, nc)
-            ax.plot(xf.Alpha, xf.Cd, label=f'Ncrit = {nc}')
-        sauver(f'10_ncrit_{r}', 3)
-    ax = figure('Influence du Reynolds | Ncrit = 9', 'Incidence 2D (deg)', 'Cl', (9, 7))
+
+    ax = figure(f'Influence du Reynolds | Ncrit = {NCRIT}', 'Incidence 2D (deg)', 'Cl', (9, 7))
     for r in (150000, REGIMES[0], 300000, 450000, 600000, REGIMES[1]):
         xf = courbe(r)
         ax.plot(xf.Alpha, xf.Cl, label=f'Re = {r}')
