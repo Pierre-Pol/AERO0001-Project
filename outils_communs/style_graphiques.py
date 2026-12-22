@@ -9,7 +9,7 @@ from outils_communs.parametres import DOSSIER, REGIMES
 from etape_02_approche_theorique_numerique.c_xfoil import read_polar, grille
 from etape_02_approche_theorique_numerique.b_hess_smith import panel_geometry, solve_panel
 from etape_02_approche_theorique_numerique.a_profil_mince import portance, moment
-from etape_01_approche_experimentale.d_statistiques import barres
+SEUIL_GRAPHIQUE = 0.005
 
 
 # 1. Présentation commune et sauvegarde dans graphes/
@@ -28,6 +28,7 @@ def figure(titre, x, y, taille = (8, 6)):
     return plt.gca()
 
 def sauver(nom, colonnes = 2):
+    tracer_ecarts(plt.gca())
     plt.legend(loc = 'upper center', bbox_to_anchor = (0.5, -0.37 if nom == '01_profil' else -0.19), ncol = colonnes, fontsize = 15)
     plt.tight_layout()
     os.makedirs(DOSSIER_FIGURES, exist_ok=True)
@@ -38,11 +39,36 @@ def courbe(r):
     table = read_polar(r).set_index('Alpha')
     return table.reindex(grille()).reset_index()
 
+def ecarts_visibles(ecarts, limites):
+    ecarts = np.asarray(ecarts, dtype=float)
+    amplitude = abs(limites[1] - limites[0])
+    visible = np.isfinite(ecarts) & (ecarts > 0) & (ecarts >= SEUIL_GRAPHIQUE * amplitude)
+    return np.where(visible, ecarts, np.nan)
+
+def ajouter_ecarts(ax, table, x, y, couleur, horizontal=False):
+    # Attendre toutes les courbes avant de déterminer l'amplitude de l'axe.
+    if not hasattr(ax, '_ecarts_experimentaux'):
+        ax._ecarts_experimentaux = []
+    cle = x if horizontal else y
+    ax._ecarts_experimentaux.append((table[x].to_numpy(), table[y].to_numpy(),
+                                      table[cle + '_std'].to_numpy(), couleur, horizontal))
+
+def tracer_ecarts(ax):
+    limites_x, limites_y = ax.get_xlim(), ax.get_ylim()
+    for x, y, ecarts, couleur, horizontal in getattr(ax, '_ecarts_experimentaux', []):
+        valeurs = ecarts_visibles(ecarts, limites_x if horizontal else limites_y)
+        valides = np.isfinite(valeurs)
+        if valides.any():
+            erreurs = {'xerr' if horizontal else 'yerr': valeurs[valides]}
+            ax.errorbar(x[valides], y[valides], **erreurs, fmt = 'none',
+                        capsize = 5, color = couleur, zorder = 6, elinewidth = 1.2)
+    ax.set_xlim(limites_x)
+    ax.set_ylim(limites_y)
+
 def mesures(ax, table, x, y, couleur, marque, nom):
-    ax.plot(table[x], table[y], marque, color = couleur, label = nom, ms = 7, zorder = 5)
-    ecarts = barres(table, y)
-    if np.isfinite(ecarts).any():
-        ax.errorbar(table[x], table[y], yerr = ecarts, fmt = 'none', capsize = 3, color = couleur)
+    ax.plot(table[x], table[y], marque, color = couleur, label = nom, ms = 4, zorder = 5)
+    ajouter_ecarts(ax, table, x, y, couleur)
+
 
 
 # 2. Comparaison commune des coefficients de force et de moment
