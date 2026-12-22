@@ -10,7 +10,7 @@ from outils_communs import cache
 from outils_communs.parametres import CHORD, REGIMES, REYNOLDS_XFOIL, PANNEAUX_XFOIL, NCRIT
 from etape_01_approche_experimentale.c_coefficients_et_sillage import sillage, fichiers_mesures
 from etape_01_approche_experimentale.d_statistiques import resumer, barres
-from etape_02_approche_theorique_numerique.c_xfoil import grille, lire_brut, read_polar, read_cp, read_bl, manquants
+from etape_02_approche_theorique_numerique.c_xfoil import grille, lire_brut, lire_cp_brut, read_polar, read_cp, read_bl, manquants
 from etape_02_approche_theorique_numerique.b_hess_smith import panel_geometry, solve_panel
 from etape_01_approche_experimentale.b_correction_3d import lift_slope, solve_llt
 from etape_02_approche_theorique_numerique.c_xfoil import commandes, geometrie, executable, preparer
@@ -63,7 +63,34 @@ def verifier_cache():
         assert cache.lire(dossier, 'cache.json', 'signature-a') is None
 
 
-# 3. Contrôles sur nos résultats réels
+# 3. Lecture de CPWR : formats Linux et Windows, sans perte de points.
+def verifier_cp():
+    maillage = np.array([[1., 0.], [0.5, 0.1], [0., 0.], [1., 0.]])
+    valeurs = [0.3, -0.5, 1., 0.3]
+    with tempfile.TemporaryDirectory() as dossier:
+        fichier = os.path.join(dossier, 'cp.dat')
+        linux = '#      x          Cp\n' + '\n'.join(f'{x:11.5f}{cp:11.5f}' for (x, y), cp in zip(maillage, valeurs))
+        windows = ('NACA 0018 PS5 bord de fuite ferme\r\n'
+                   ' Alfa =   0.00000 Re =   216000.000 Xflap,Yflap =     0.000000    0.000000\r\n'
+                   '#    x        y        Cp  \r\n' + '\r\n'.join(f' {x:9.5f}{y:9.5f}{cp:9.5f}' for (x, y), cp in zip(maillage, valeurs)) + '\r\n\x1a')
+        for contenu in (linux, linux.split('\n', 1)[1], windows):
+            with open(fichier, 'wb') as flux:
+                flux.write(contenu.encode('ascii'))
+            resultat = lire_cp_brut(fichier, len(maillage), maillage)
+            np.testing.assert_allclose(resultat.x, maillage[:, 0])
+            np.testing.assert_allclose(resultat.Cp, valeurs)
+        for contenu in (linux.rsplit('\n', 1)[0], linux.replace('0.50000', '0.40000'), linux.replace('-0.50000', '      nan')):
+            with open(fichier, 'wb') as flux:
+                flux.write(contenu.encode('ascii'))
+            try:
+                lire_cp_brut(fichier, len(maillage), maillage)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError('Distribution Cp incorrecte acceptée')
+
+
+# 4. Contrôles sur nos résultats réels
 def integration(exe):
     from etape_01_approche_experimentale.d_statistiques import experimentales
     actifs = preparer(exe)
@@ -97,7 +124,7 @@ def integration(exe):
     assert np.isfinite(llt.erreur_pct).all()
 
 
-# 4. Exécution indépendante
+# 5. Exécution indépendante
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Contrôles du projet AERO0001')
     parser.add_argument('--integration', action='store_true')
@@ -105,6 +132,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     verifier()
     verifier_cache()
+    verifier_cp()
     if args.integration:
         integration(executable(args.exe))
     print('Contrôles réussis.')
