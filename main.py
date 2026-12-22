@@ -11,6 +11,7 @@ from statistiques import traiter, enregistrer, lire_resultats
 from validation import verifier, convergence
 from graphiques import figures
 from xfoil_convergence_viscous import etudier, NOMS
+from llt_convergence import etudier as etudier_llt, NOM_FIGURE as FIGURE_LLT
 
 
 # 1. Calcul des corrections et des statistiques expérimentales
@@ -73,10 +74,11 @@ def main():
     print(f'Cobra, Cd moyen = {cobra.Cd.item():.6f}, écart-type = {cobra.Cd_std.item():.7f}')
     comparaisons(actifs, resultats, args.force)
     etudier(exe, args.force, actifs)
+    etudier_llt(args.force)
     print('Résultats : resultats/ ; graphiques : graphiques/.')
     if not args.no_show:
         figures.afficher(['03_convergence.png', '05_cp_2.16e5_20.png', '06_Cl.png', '06_Cdp.png',
-                          '07_frottement.png', '08_sillage.png', '09_finesse.png', *NOMS])
+                          '07_frottement.png', '08_sillage.png', '09_finesse.png', *NOMS, FIGURE_LLT])
 
 if __name__ == '__main__':
     main()

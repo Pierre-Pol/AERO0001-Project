@@ -22,6 +22,8 @@ def verifier():
     assert REYNOLDS_XFOIL == (216000, 677000)
     assert ITERATIONS == (250, 500) and len(NOMS) == len(TABLES) == 2
     assert GRANDEURS == ['Cl', 'Cd', 'Cdp']
+    from llt_convergence import NOMBRES, REFERENCE, SEUIL_LLT
+    assert NOMBRES == (5, 10, 20, 30, 40, 60) and REFERENCE == 60 and SEUIL_LLT == 0.001
     assert len(grille()) == 41 and grille()[0] == 0 and grille()[-1] == 20
     assert sillage(np.linspace(-0.05, 0.05, 21), np.ones(21))[3] == 0
     assert abs(solve_panel(panel_geometry(), 0)['cl_cp']) < 1e-10
@@ -80,6 +82,12 @@ def integration(exe):
         pente = lift_slope(r)
         assert abs(solve_llt(pente, 30)[2] - solve_llt(pente, 60)[2]) < 1e-6
     assert len(read_polar(0)) == 41
+    from llt_convergence import etudier, REFERENCE, SEUIL_LLT
+    llt = etudier()
+    assert len(llt) == 12 and set(llt.Re) == {216000, 677000}
+    assert (llt.loc[llt.N_modes == REFERENCE, "erreur_pct"] == 0).all()
+    assert (llt.loc[llt.N_modes == 30, "erreur_pct"] < SEUIL_LLT).all()
+    assert np.isfinite(llt.erreur_pct).all()
 
 
 # 4. Exécution indépendante

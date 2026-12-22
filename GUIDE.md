@@ -16,8 +16,9 @@
 | `statistiques.py` | Moyennes, écarts-types et effectifs par condition et position | Tableaux et figures |
 | `panneaux.py` | Hess-Smith, tangence et condition de Kutta | Cp, vitesse extérieure, Cl et Cm |
 | `couche_limite.py` | Thwaites, Michel et zéros de Cf | Transition, séparation et recollement |
-| `validation.py` | Convergence Hess-Smith, modes impairs LLT et sensibilité de Cdp | Contrôles et figure 03 |
+| `validation.py` | Convergence Hess-Smith et sensibilité de Cdp | Contrôles et figure 03 |
 | `xfoil_convergence_viscous.py` | Convergence du maillage XFOIL et couverture des incidences | Figures 11 et 12, deux tableaux de convergence |
+| `llt_convergence.py` | Convergence des modes impairs de Fourier, incidence induite locale | Figure 13 et tableau LLT |
 | `graphiques/figures.py` | Théorie du profil mince, comparaison des modèles et mesures | Figures 01 à 10 |
 | `tests.py` | Vérification des propriétés physiques, de la lecture et des caches | Contrôles unitaires et intégration |
 
@@ -29,9 +30,11 @@ L'incidence induite incline le vent local. L'incidence effective est l'incidence
 
 Les 83 essais de pression retenus (45 à faible Reynolds et 38 à haut Reynolds) sont filtrés à 0, 5, 10, 15, 18 et 20 deg. Les incidences négatives et 22 deg sont exclues conformément au périmètre décidé. Les 12 sillages sont traités séparément avant moyenne.
 
-## 2. Validation numérique (figures 03, 04, 11, 12)
+## 2. Validation numérique (figures 03, 04, 11, 12, 13)
 
-Hess-Smith : à 5 deg, comparer Cl obtenu par l'intégration de pression et par Kutta-Joukowski pour 40, 80, 160, 320, 640 panneaux. Le résidu de traînée non visqueuse diminue. La comparaison Cp à 7,5 deg avec XFOIL non visqueux utilise la même géométrie PS5 fermée. La LLT est vérifiée avec 5 à 100 modes impairs.
+Hess-Smith : à 5 deg, comparer Cl obtenu par l'intégration de pression et par Kutta-Joukowski pour 40, 80, 160, 320, 640 panneaux. Le résidu de traînée non visqueuse diminue. La comparaison Cp à 7,5 deg avec XFOIL non visqueux utilise la même géométrie PS5 fermée. 
+
+LLT : `llt_convergence.py` calcule l'incidence induite locale à 10 deg d'incidence géométrique, avec 5, 10, 20, 30, 40 et 60 modes impairs, en utilisant les pentes 2D de chaque Reynolds expérimental. La figure 13 représente l'erreur relative par rapport à 60 modes en échelle logarithmique (l'erreur exactement nulle à 60 modes n'est pas tracée). Les erreurs à 30 modes sont d'environ 0,000077 % et 0,000104 %, inférieures au seuil numérique choisi de 0,001 %. 30 est le premier nombre testé satisfaisant ce seuil aux deux Reynolds. Ce choix conservateur n'est pas une exigence du cours ni une preuve de validité physique de la correction 3D. La LLT est linéaire : en changeant l'incidence géométrique non nulle, l'erreur relative conserve la même valeur. Les 30 modes correspondent aux indices de Fourier impairs de 1 à 59.
 
 XFOIL visqueux : le fichier `xfoil_convergence_viscous.py` teste 100, 160, 240, 320, 340, 350, 360 noeuds, uniquement pour les deux Reynolds expérimentaux, Ncrit = 9, 0 à 20 deg par 0,5 deg. La figure 11 compare les écarts relatifs de Cl, Cd et Cdp à 15 deg par rapport à 360 noeuds, avec un seuil de 1 %. Cette valeur de référence est un maillage fin, pas une solution exacte. La figure 12 compare le nombre de points acceptés à 250, à 500 et après les relances ciblées à 500 avec VACC = 0 si nécessaire. Les deux premiers résultats correspondent à des balayages complets, le dernier à la série assemblée après relances. Toute ligne manquante est signalée; un point n'est pas extrapolé artificiellement. Le seuil relatif de maillage est un choix d'analyse, distinct du seuil d'affichage statistique.
 
@@ -61,4 +64,4 @@ Figures 09 et 10. La finesse utilise Cd total, et demeure principalement numéri
 
 ## Lecture des tableaux
 
-Dans `resultats/`, `essais.csv` et `traversees.csv` gardent les calculs individuels, `coefficients.csv` les charges, `pressions.csv` les Cp, `cobra.csv` les intégrales, `profil_cobra.csv` les vitesses normalisées à même position. Les angles sont en degrés, les vitesses en m/s, la coordonnée y du sillage en m et les coordonnées des prises en fractions de corde. Les colonnes `_std` contiennent les écarts-types d'échantillon; une case vide indique un essai unique. Les barres représentent un écart-type lorsque s >= 1 % de la valeur absolue de la moyenne et s > 0. Au zéro, un écart-type non nul reste visible sans division par zéro. Aucun seuil absolu supplémentaire n'a été fixé pour l'affichage expérimental. Les deux tables `xfoil_convergence_*.csv` documentent les figures de validation numérique.
+Dans `resultats/`, `essais.csv` et `traversees.csv` gardent les calculs individuels, `coefficients.csv` les charges, `pressions.csv` les Cp, `cobra.csv` les intégrales, `profil_cobra.csv` les vitesses normalisées à même position. Les angles sont en degrés, les vitesses en m/s, la coordonnée y du sillage en m et les coordonnées des prises en fractions de corde. Les colonnes `_std` contiennent les écarts-types d'échantillon; une case vide indique un essai unique. Les barres représentent un écart-type lorsque s >= 1 % de la valeur absolue de la moyenne et s > 0. Au zéro, un écart-type non nul reste visible sans division par zéro. Aucun seuil absolu supplémentaire n'a été fixé pour l'affichage expérimental. Les deux tables `xfoil_convergence_*.csv` documentent la validation XFOIL. `llt_convergence.csv` conserve le nombre de modes, la pente 2D, l’incidence induite, sa référence et l’erreur relative.
