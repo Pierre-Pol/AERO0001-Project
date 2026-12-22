@@ -69,7 +69,7 @@ def graphes(maillage, iteration):
         ax.axhline(SEUIL_MAILLAGE, ls='--', color='0.3', label='1% threshold')
         ax.axvline(PANNEAUX_XFOIL, ls=':', color='0.35', label=f'{PANNEAUX_XFOIL} panels')
         ax.set(title=f'Re = {int(float(regime)):,}'.replace(',', ' '), xlabel='Number of panels')
-        ax.tick_params(labelsize = 15)
+        ax.tick_params(labelsize = 18)
         # Graduations choisies pour limiter la densité sur l'axe du maillage.
         ax.set_xticks([100, 160, 240, 320, 360]) # Modifier la liste pour personnaliser
         ax.grid(True, alpha=0.25)
@@ -77,10 +77,10 @@ def graphes(maillage, iteration):
     # ne couper aucun des écarts du second sous-graphe.
     ecart_max = maillage[[c + '_erreur_pct' for c in GRANDEURS]].max().max()
     axes[0].set_ylim(-0.3, max(2, 1.08 * ecart_max))
-    axes[0].set_ylabel('Relative difference (%)', fontsize = 15)
-    fig.suptitle(f'Mesh convergence at {ALPHA_TEST:g} deg - reference: {REFERENCE} panels', fontsize = 15)
+    axes[0].set_ylabel('Relative difference (%)', fontsize = 18)
+    fig.suptitle(f'Mesh convergence at {ALPHA_TEST:g} deg - reference: {REFERENCE} panels', fontsize = 18)
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc = 'lower center', ncol = 5, fontsize = 15)
+    fig.legend(handles, labels, loc = 'lower center', ncol = 5, fontsize = 18)
     plt.tight_layout(rect = (0, 0.10, 1, 0.93))
     plt.savefig(os.path.join(DOSSIER_FIGURES, NOMS[0]), dpi = 300, bbox_inches = 'tight')
     plt.close(fig)
