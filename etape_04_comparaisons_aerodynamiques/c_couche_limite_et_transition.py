@@ -6,25 +6,25 @@ from etape_02_approche_theorique_numerique.d_thwaites_michel import thwaites, ne
 from outils_communs.style_graphiques import figure, sauver, courbe, COULEURS
 
 
-# 1. Couche limite et frottement
+# 1. Boundary layer et frottement
 def couche():
     angles = np.arange(0, 20.01, 0.5)
-    for face, nom, colonne in [('upper', 'Extrados', 'Top_Xtr'), ('lower', 'Intrados', 'Bot_Xtr')]:
-        ax = figure(nom + ' | Couche limite', 'Incidence 2D (deg)', 'Position x/c [-]', (10, 7))
+    for face, nom, colonne in [('upper', 'Upper surface', 'Top_Xtr'), ('lower', 'Lower surface', 'Bot_Xtr')]:
+        ax = figure(nom + ' | Boundary layer', '2D angle [deg]', 'Position x/c [-]', (10, 7))
         for r, couleur in zip(REGIMES, COULEURS):
             valeurs = [(sep, tr) for a in angles for cote, sep, tr in thwaites(a, float(r)) if cote == face]
             sep, tr = np.array(valeurs).T
             if r == REGIMES[0]:
-                ax.plot(angles, sep, 'k--', label = 'Séparation si laminaire (Thwaites)')
+                ax.plot(angles, sep, 'k--', label = 'Laminar separation (Thwaites)')
             if np.isfinite(tr).any():
                 ax.plot(angles, tr, '^', color = couleur, label = f'Michel {r}')
             print(f'{nom}, Re = {r}, transitions attachées selon Michel = {np.isfinite(tr).sum()}/{len(angles)}')
             xf = courbe(r)
-            ax.plot(xf.Alpha, xf[colonne], color = couleur, label = f'Transition XFOIL {r}')
+            ax.plot(xf.Alpha, xf[colonne], color = couleur, label = f'XFOIL transition {r}')
         ax.set_xlim(0, 20)
         sauver('07_' + face)
 
-    ax = figure("Frottement à 0 deg sur l'extrados", 'x/c [-]', r'$C_f$ [-]', (10, 7))
+    ax = figure("Upper-surface skin friction at 0 deg", 'x/c [-]', r'$C_f$ [-]', (10, 7))
     ax.axhline(0, ls = ':', color = '0.3')
     # Indiquer les zéros de Cf réellement encadrés par les données, indépendamment
     # de la transition. Une limite inconnue n'est pas assimilée à un recollement.
@@ -42,11 +42,11 @@ def couche():
             marqueurs.add('Transition')
         for debut, fin in negative_regions(x, cf):
             print(f'Re = {r}, séparation à {debut:.4f}, transition à {tr:.4f}, recollement à {fin:.4f}')
-            for position, symbole, label in [(debut, 'v', 'Séparation'), (fin, '^', 'Recollement')]:
+            for position, symbole, label in [(debut, 'v', 'Separation'), (fin, '^', 'Reattachment')]:
                 if np.isfinite(position):
                     ax.plot(position, 0, symbole, color = couleur, ms = 9, zorder = 7, label = label if label not in marqueurs else None)
                     marqueurs.add(label)
             if np.isfinite([debut, fin]).all():
-                ax.axvspan(debut, fin, color = couleur, alpha = 0.12, label = 'Écoulement inversé' if 'Écoulement inversé' not in marqueurs else None)
-                marqueurs.add('Écoulement inversé')
+                ax.axvspan(debut, fin, color = couleur, alpha = 0.12, label = 'Reverse flow' if 'Reverse flow' not in marqueurs else None)
+                marqueurs.add('Reverse flow')
     sauver('07_frottement')
